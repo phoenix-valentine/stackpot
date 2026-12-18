@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fruit Tree Slots — sprite contact sheet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<!--
+  Sprite contact sheet (architect). Shows every registered sprite of
+  FTS.Sprites in a labelled grid at a chosen pixels-per-unit, so artists can
+  check their work by screenshot.
+
+  URL parameters (all optional; the controls change the same things):
+    ppu=32.5      CSS px per u (in-game: 32.5 on a 390 px phone, 27.9 on 844x390, 51.4 on 1280x720)
+    dpr=2         device pixel ratio used for the cache (default: the screen's, max 2)
+    mode=grid | fruits     grid = everything; fruits = the fruit sheet (acceptance test 4)
+    owner=all | core | fruit | chars | world | ui
+    grey=1        greyscale
+    bg=grass | road | dark | white
+    boxes=1       draw each sprite's box and anchor
+    q=text        only names containing text
+    todo=1        only sprites that are still placeholders
+  Example: test/sprites.html?mode=fruits&ppu=32.5&grey=1
+-->
+<style>
+  body { margin: 0; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #2b2118; background: #efe9dc; }
+  header { position: sticky; top: 0; z-index: 2; background: #fffaf0; border-bottom: 1px solid #d8cdb6; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  header label { white-space: nowrap; }
+  #status { padding: 8px 12px; white-space: pre-wrap; }
+  #status b.bad { color: #b3261e; }
+  #sheet { padding: 0 12px 40px; }
+  #sheet.grey { filter: grayscale(1); }
+  h2 { font-size: 14px; margin: 18px 0 6px; border-bottom: 1px solid #d8cdb6; }
+  .grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .cell { display: flex; flex-direction: column; align-items: center; background: #fffdf7; border: 1px solid #e0d6c0; border-radius: 6px; padding: 4px 4px 2px; }
+  .cell.todo { border-style: dashed; border-color: #c9772b; }
+  .cell canvas { display: block; border-radius: 4px; }
+  .cell span { font-size: 10px; max-width: 150px; text-align: center; word-break: break-all; }
+  .cell small { font-size: 9px; color: #8a7a62; }
+  canvas.wide { display: block; border-radius: 8px; margin: 8px 0; max-width: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <label>px/u <select id="ppu"></select></label>
+  <label>dpr <select id="dpr"><option>1</option><option>2</option></select></label>
+  <label>mode <select id="mode"><option value="grid">grid (all sprites)</option><option value="fruits">fruit sheet</option></select></label>
+  <label>owner <select id="owner"><option>all</option><option>core</option><option>fruit</option><option>chars</option><option>world</option><option>ui</option></select></label>
+  <label>background <select id="bg"><option>grass</option><option>road</option><option>dark</option><option>white</option></select></label>
+  <label><input type="checkbox" id="grey"> greyscale</label>
+  <label><input type="checkbox" id="boxes"> boxes + anchors</label>
+  <label><input type="checkbox" id="todo"> placeholders only</label>
+  <label>filter <input id="q" size="10"></label>
+</header>
+<div id="status"></div>
+<div id="sheet"></div>
+
+<script>var FTS = {};</script>
+<script src="../src/config.js"></script>
+<script src="../src/sprites.js"></script>
+<script src="../src/sprites_fruit.js"></script>
+<script src="../src/sprites_chars.js"></script>
+<script src="../src/sprites_world.js"></script>
+<script src="../src/sprites_ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  var SP = FTS.Sprites, C = FTS.CONFIG;
+  var BG = { grass: C.look.groundColor, road: C.look.roadColor, dark: '#2b2a33', white: '#ffffff' };
+  var PPUS = [20, 26, 27.9, 30, 32.5, 40, 51.4, 64, 96, 128];
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var st = {
+    ppu: Number(q.get('ppu')) || 32.5,
+    dpr: Number(q.get('dpr')) || Math.min(2, Math.max(1, Math.round(window.devicePixelRatio || 1))),
+    mode: q.get('mode') === 'fruits' ? 'fruits' : 'grid',
+    owner: q.get('owner') || 'all',
+    bg: BG[q.get('bg')] ? q.get('bg') : 'grass',
+    grey: q.get('grey') === '1', boxes: q.get('boxes') === '1', todo: q.get('todo') === '1', q: q.get('q') || ''
+  };
+  if (PPUS.indexOf(st.ppu) < 0) PPUS.push(st.ppu);
+  PPUS.sort(function (a, b) { return a - b; });
+  PPUS.forEach(function (p) { var o = document.createElement('option'); o.value = p; o.textContent = p; $('ppu').appendChild(o); });
+  $('ppu').value = st.ppu; $('dpr').value = st.dpr; $('mode').value = st.mode; $('owner').value = st.owner; $('bg').value = st.bg;
+  $('grey').checked = st.grey; $('boxes').checked = st.boxes; $('todo').checked = st.todo; $('q').value = st.q;
+  ['ppu', 'dpr', 'mode', 'owner', 'bg', 'grey', 'boxes', 'todo', 'q'].forEach(function (id) {
+    $(id).addEventListener(id === 'q' ? 'input' : 'change', function () {
+      st.ppu = Number($('ppu').value); st.dpr = Number($('dpr').value); st.mode = $('mode').value; st.owner = $('owner').value; st.bg = $('bg').value;
+      st.grey = $('grey').checked; st.boxes = $('boxes').checked; st.todo = $('todo').checked; st.q = $('q').value;
+      render();
+    });
+  });
+
+  function canvas(cssW, cssH) {
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(cssW * st.dpr); c.height = Math.ceil(cssH * st.dpr);
+    c.style.width = cssW + 'px'; c.style.height = cssH + 'px';
+    var g = c.getContext('2d');
+    g.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    g.fillStyle = BG[st.bg]; g.fillRect(0, 0, cssW, cssH);
+    return { c: c, g: g };
+  }
+
+  function cell(name, variant) {
+    var def = SP.info(name), m = 0.25, ppu = st.ppu;
+    var w = (def.w + m * 2) * ppu, h = (def.h + m * 2) * ppu;
+    var cv = canvas(w, h), g = cv.g;
+    var ax = (m + def.ax * def.w) * ppu, ay = (m + def.ay * def.h) * ppu;
+    if (st.boxes) {
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.setLineDash([3, 3]);
+      g.strokeRect(m * ppu + 0.5, m * ppu + 0.5, def.w * ppu - 1, def.h * ppu - 1); g.setLineDash([]);
+    }
+    SP.draw(g, name, ax, ay, { variant: variant || undefined });
+    if (st.boxes) {
+      g.strokeStyle = '#ff0066'; g.lineWidth = 1; g.beginPath();
+      g.moveTo(ax - 5, ay); g.lineTo(ax + 5, ay); g.moveTo(ax, ay - 5); g.lineTo(ax, ay + 5); g.stroke();
+    }
+    var div = document.createElement('div');
+    div.className = 'cell' + (SP.placeholders[name] ? ' todo' : '');
+    div.appendChild(cv.c);
+    var s = document.createElement('span'); s.textContent = name + (variant ? ' : ' + variant : ''); div.appendChild(s);
+    var sm = document.createElement('small'); sm.textContent = def.w + ' x ' + def.h + ' u' + (SP.placeholders[name] ? '  PLACEHOLDER' : ''); div.appendChild(sm);
+    return div;
+  }
+
+  function renderGrid(root) {
+    var groups = {}, order = ['core', 'fruit', 'chars', 'world', 'ui', 'unlisted'];
+    SP.list().forEach(function (name) {
+      if (name === 'missing') return;
+      var man = SP.manifest(name), owner = man ? man.owner : 'unlisted';
+      if (st.owner !== 'all' && st.owner !== owner) return;
+      if (st.q && name.indexOf(st.q) < 0) return;
+      if (st.todo && !SP.placeholders[name]) return;
+      (groups[owner] = groups[owner] || []).push(name);
+    });
+    order.forEach(function (owner) {
+      if (!groups[owner]) return;
+      var h = document.createElement('h2'); h.textContent = owner + '  (' + groups[owner].length + ' sprites)'; root.appendChild(h);
+      var grid = document.createElement('div'); grid.className = 'grid'; root.appendChild(grid);
+      groups[owner].forEach(function (name) {
+        var def = SP.info(name), vs = def.variants || [''];
+        vs.forEach(function (v) { grid.appendChild(cell(name, v)); });
+      });
+    });
+  }
+
+  // The fruit sheet of acceptance test 4: all 16 fruits at in-game size.
+  function renderFruits(root) {
+    var ppu = st.ppu, F = C.fruits, i;
+    var h = document.createElement('h2'); h.textContent = 'All 16 fruits at in-game size (' + ppu + ' px per u): each must be nameable at a glance, also in greyscale'; root.appendChild(h);
+    var colW = 1.5 * ppu, W = colW * 8 + ppu, H = 2 * 2.0 * ppu + ppu * 0.5;
+    var cv = canvas(W, H), g = cv.g;
+    for (i = 0; i < F.length; i++) {
+      var x = ppu * 0.5 + colW * (i % 8) + colW / 2, y = ppu * 1.0 + Math.floor(i / 8) * 2.0 * ppu;
+      SP.drawShadow(g, x, y + F[i].size / 2 * ppu, F[i].size * 0.9);
+      SP.draw(g, 'fruit_' + F[i].id, x, y);
+      g.font = '600 ' + Math.max(9, Math.round(ppu * 0.3)) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(30,20,10,0.85)';
+      g.fillText(F[i].name, x, y + ppu * 0.85);
+    }
+    cv.c.className = 'wide'; root.appendChild(cv.c);
+
+    h = document.createElement('h2'); h.textContent = 'Reel symbols in their rarity frames'; root.appendChild(h);
+    var cw = C.layout.tree.reelCell.w, ch = C.layout.tree.reelCell.h;
+    cv = canvas((cw + 0.12) * 16 * ppu + ppu * 0.4, (ch + 0.4) * ppu); g = cv.g;
+    for (i = 0; i < F.length; i++) {
+      var sx = ppu * 0.2 + (cw + 0.12) * ppu * i + cw * ppu / 2, sy = (ch + 0.4) * ppu / 2;
+      SP.draw(g, 'sym_frame', sx, sy, { variant: C.rarities[F[i].rarity].id });
+      SP.draw(g, 'sym_' + F[i].id, sx, sy);
+    }
+    cv.c.className = 'wide'; root.appendChild(cv.c);
+
+    h = document.createElement('h2'); h.textContent = 'On the ground with rarity decorations, and as stacks of 6 / 12 / 24'; root.appendChild(h);
+    cv = canvas(16 * ppu, 5.6 * ppu); g = cv.g;
+    var r = 12345;
+    function rnd() { r = (r * 1103515245 + 12345) & 0x7fffffff; return r / 0x7fffffff; }
+    for (i = 0; i < 40; i++) {
+      var f = F[i % 16], gx = (0.6 + rnd() * 7.5) * ppu, gy = (3.0 + rnd() * 2.2) * ppu;
+      SP.drawShadow(g, gx, gy + f.size / 2 * ppu, f.size * 0.9);
+      if (f.rarity >= 3) SP.draw(g, 'rarity_halo', gx, gy, { variant: f.rarity === 4 ? 'legendary' : 'epic' });
+      SP.draw(g, 'fruit_' + f.id, gx, gy);
+      if (f.rarity === 2) SP.draw(g, 'rarity_twinkle', gx + 0.18 * ppu, gy - 0.18 * ppu);
+      if (f.rarity === 4) SP.draw(g, 'rarity_mote', gx + 0.45 * ppu, gy - 0.1 * ppu);
+    }
+    [6, 12, 24].forEach(function (n, k) {
+      var bx = (9.6 + k * 2.2) * ppu, by = 5.3 * ppu, spacing = Math.min(C.look.stack.spacing, C.look.stack.maxHeight / n) * ppu;
+      SP.drawShadow(g, bx, by, 0.9);
+      SP.draw(g, 'player_carry_f', bx, by);
+      SP.draw(g, 'basket', bx, by - C.look.attach.player.stackBase.z * ppu, { variant: ['s', 'm', 'l'][k] });
+      for (var j = 0; j < n; j++) {
+        var ff = F[(j * 5 + k) % 16];
+        SP.draw(g, 'fruit_' + ff.id, bx + Math.sin(j * 0.5) * 0.04 * ppu * j / 4, by - (C.look.attach.player.stackBase.z + C.look.attach.player.basketH[k] * 0.6 + 0.31) * ppu - j * spacing);
+      }
+    });
+    cv.c.className = 'wide'; root.appendChild(cv.c);
+  }
+
+  function render() {
+    SP.setScale(st.ppu, st.dpr);
+    SP.invalidate();
+    var root = $('sheet');
+    root.innerHTML = '';
+    root.className = st.grey ? 'grey' : '';
+    if (st.mode === 'fruits') renderFruits(root); else renderGrid(root);
+    // status: coverage of the manifest
+    var names = SP.list(), todo = Object.keys(SP.placeholders), unlisted = [], unregistered = [];
+    names.forEach(function (n) { if (n !== 'missing' && !SP.manifest(n)) unlisted.push(n); });
+    SP.MANIFEST.forEach(function (m) { if (!SP.has(m.name)) unregistered.push(m.name); });
+    var missing = Object.keys(SP.missing);
+    var cs = SP.cacheStats();
+    var html = 'manifest: ' + SP.MANIFEST.length + ' sprites · registered: ' + (names.length - 1) +
+      ' · placeholders left: <b class="' + (todo.length ? 'bad' : '') + '">' + todo.length + '</b>' +
+      ' · cache: ' + cs.entries + ' canvases, ' + (cs.pixels / 1e6).toFixed(2) + ' Mpx at ' + st.ppu + ' px/u x' + st.dpr;
+    if (unregistered.length) html += '\n<b class="bad">in the manifest but NOT registered:</b> ' + unregistered.join(', ');
+    if (unlisted.length) html += '\nregistered but not in the manifest (private helpers?): ' + unlisted.join(', ');
+    if (missing.length) html += '\n<b class="bad">requested but unknown (name or variant), or draw threw:</b> ' + missing.join(', ');
+    $('status').innerHTML = html;
+    window.__sheet = { placeholders: todo, unregistered: unregistered, unlisted: unlisted, missing: missing, cache: cs, sprites: names.length - 1 };
+  }
+  window.addEventListener('error', function (e) { $('status').innerHTML = '<b class="bad">ERROR: ' + (e.message || e) + '</b>'; });
+  render();
+})();
+</script>
+</body>
+</html>

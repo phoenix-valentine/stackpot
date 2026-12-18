@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fruit Tree Slots</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#8fd070">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="data:,">
+<style>
+  /* GDD §15 Screen and Controls. One file, no external reference of any kind.
+
+     The canvas fills the window at any size (the script sizes its backing store from the
+     canvas box itself, src/main.js). The page never scrolls, rubber-bands, zooms, selects
+     text, shows a tap highlight or a long-press callout:
+       overflow + position: fixed    nothing to scroll, no rubber band on iOS
+       overscroll-behavior: none     no pull-to-refresh, no scroll chaining into a host page
+       touch-action: none            no browser pan / pinch / double-tap gesture on the game
+       user-select, touch-callout,
+       tap-highlight                 no selection, no callout, no grey flash
+     (the script side of the same rules is in src/input.js). */
+  :root {
+    /* safe-area insets as custom properties (the script reads the #fts-safe probe below) */
+    --sat: env(safe-area-inset-top, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+  }
+  html, body {
+    margin: 0; padding: 0; border: 0;
+    width: 100%; height: 100%;
+    overflow: hidden; overscroll-behavior: none;
+    background: #8fd070;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+    touch-action: none;
+  }
+  body { position: fixed; left: 0; top: 0; }
+  /* dynamic viewport height where the browser knows it (mobile toolbars that come and go);
+     the 100% above is the fallback */
+  @supports (height: 100dvh) {
+    html, body { height: 100dvh; }
+  }
+  #game {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    display: block; margin: 0; padding: 0; border: 0; outline: none;
+    background: #8fd070; cursor: default;
+    touch-action: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  /* Probe for the safe-area insets: its computed padding is always in px. */
+  #fts-safe {
+    position: fixed; left: 0; top: 0; width: 0; height: 0;
+    visibility: hidden; pointer-events: none;
+    padding: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  /* The red error banner (GDD §16: the game never fails silently). Filled by the build
+     wrapper for load-time errors and by src/debug.js for everything later. */
+  #fts-error {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 99999;
+    box-sizing: border-box; max-height: 50%; overflow: hidden; margin: 0;
+    padding: 8px 12px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 8px calc(12px + env(safe-area-inset-left, 0px));
+    background: #c62828; color: #fff;
+    font: 600 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+  #fts-error:empty { display: none; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Fruit Tree Slots"></canvas>
+<div id="fts-safe" aria-hidden="true"></div>
+<div id="fts-error" role="alert"></div>
+<script>
+/*__FTS_SCRIPT__*/
+</script>
+</body>
+</html>

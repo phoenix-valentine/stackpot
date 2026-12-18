@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Embed test — Fruit Tree Slots inside an iframe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<!--
+  Acceptance test 10 (GDD §17): the game inside a plain <iframe> on a host page,
+  as itch.io serves it. The host page is deliberately taller and wider than the
+  window so that any leaked scroll is visible:
+    - one click in the frame gives keyboard control
+    - arrow keys, Space and touch drags do not scroll THIS page (the read-out stays 0, 0)
+    - resizing the frame re-lays out the game
+  URL parameters:  w=960&h=600 frame size,  src=../index.html%3Fdebug%3D1 game URL
+-->
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #22252b; color: #e8e8e8; min-height: 300vh; min-width: 150vw; }
+  header { position: fixed; left: 0; top: 0; right: 0; background: #14161a; padding: 8px 12px; z-index: 5; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  #scroll.bad { color: #ff6b6b; font-weight: 700; }
+  main { padding: 64px 20px 20px; }
+  iframe { display: block; border: 0; background: #000; }
+  button { font: inherit; }
+  p { max-width: 60em; }
+</style>
+</head>
+<body>
+<header>
+  <span>host scroll: <b id="scroll">0, 0</b></span>
+  <span>frame: <b id="size"></b></span>
+  <button data-w="960" data-h="600">960 x 600</button>
+  <button data-w="640" data-h="360">640 x 360</button>
+  <button data-w="390" data-h="844">390 x 844</button>
+  <button data-w="844" data-h="390">844 x 390</button>
+  <button data-w="1280" data-h="720">1280 x 720</button>
+  <button id="top">scroll host to top</button>
+</header>
+<main>
+  <iframe id="frame" title="game" allow="autoplay; fullscreen"></iframe>
+  <p>Host page content below the frame. This page is 3 screens tall and 1.5 screens wide on purpose.
+     Click inside the game, then press the arrow keys and Space, and drag with touch: the host scroll read-out above must stay at 0, 0.</p>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var frame = document.getElementById('frame');
+  function size(w, h) {
+    frame.style.width = w + 'px'; frame.style.height = h + 'px';
+    document.getElementById('size').textContent = w + ' x ' + h;
+  }
+  size(Number(q.get('w')) || 960, Number(q.get('h')) || 600);
+  frame.src = q.get('src') || '../index.html';
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-w]'), function (b) {
+    b.addEventListener('click', function () { size(Number(b.dataset.w), Number(b.dataset.h)); });
+  });
+  document.getElementById('top').addEventListener('click', function () { window.scrollTo(0, 0); });
+  var el = document.getElementById('scroll');
+  function show() {
+    var x = Math.round(window.scrollX), y = Math.round(window.scrollY);
+    el.textContent = x + ', ' + y;
+    el.className = (x || y) ? 'bad' : '';
+  }
+  window.addEventListener('scroll', show, { passive: true });
+  show();
+  // for automated checks
+  window.__embed = { frame: frame, size: size, scroll: function () { return { x: window.scrollX, y: window.scrollY }; } };
+})();
+</script>
+</body>
+</html>
