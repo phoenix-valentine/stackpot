@@ -11,6 +11,8 @@
  *   - the staged shows: Pair, Jackpot (short / full, richer with rarity), the
  *     finale (Golden Tree transformation, mega Jackpot, confetti rain, fireworks,
  *     the cosmetic coin fountain from the stand)
+ *   - the sunburst: one big ray burst on the ground layer BEHIND the tree, in the
+ *     colour of the rarity (every full Jackpot; golden and lasting in the finale)
  *   - the discovery pop above the tree (large copy of the fruit, rays, pips)
  *   - the Speedy Boots dust trail and the twinkle of the golden canopy (no event)
  *   - haptics (a tick on an upgrade, a pattern on a Jackpot; off when muted)
@@ -20,11 +22,11 @@
  *
  * Rules kept here
  *   - Pooled, no allocation per frame. At the cap the OLDEST particle is reused,
- *     but only by the two top budget classes; cheaper classes stop spawning long
- *     before the pool is full, so noise never spends the cap and a Jackpot always
- *     has room (the class ceilings below).
+ *     but only by the peak budget class (Jackpot, finale); cheaper classes stop
+ *     spawning long before the pool is full, so noise never spends the cap and a
+ *     Jackpot always has room (the class ceilings below).
  *   - One drawImage per particle, stamped from the sprite cache (p_* names of
- *     CONTRACT E.4 and three private helper sprites fx_*). No shadowBlur, no
+ *     CONTRACT E.4 and two private helper sprites fx_*). No shadowBlur, no
  *     gradients, no filter in the per-frame path.
  *   - Two layers (CONTRACT F.1): 'ground' (1b: dust, rings, things that came to
  *     rest: under shadows, fruit and bodies) and 'air' (7: over flying fruit, under
@@ -55,6 +57,7 @@
     substep: 1 / 30,            // longest integration step (s); longer frames are split ...
     maxSubsteps: 5,             // ... into at most this many
     padClear: 0.85,             // nothing comes to rest closer than this to an open pad
+    fallMax: 4.5,               // s: longest life of a piece that falls from the canopy to the ground
     // token buckets against event storms: [capacity, refill per second]
     bucket: {
       land: [8, 26], landDust: [6, 14], collect: [5, 18], collectCat: [3, 9], unload: [4, 12],
@@ -66,10 +69,10 @@
     m: {
       star:     { g: 7, drag: 1.3, lift: 0.6, spin: 7, pop: 0.09, shrink: 0.55, life: [0.55, 0.9], fout: 0.28 },
       confetti: { g: 4.6, drag: 1.9, sway: [0.35, 0.9], swayF: [2.4, 4.4], spin: 5, flip: [7, 13],
-                  scale: [1.5, 2.3], life: [1.7, 2.6], lifeMax: 3.8, fout: 0.4, rest: 0.4 },
+                  scale: [2.1, 3.2], life: [1.7, 2.6], fout: 0.4, rest: 0.4 },
       leaf:     { g: 4.2, drag: 2.2, sway: [0.6, 1.3], swayF: [1.8, 3.2], spin: 2.4, flip: [3, 6],
-                  scale: [1.3, 2], life: [1.6, 2.4], lifeMax: 4.2, fout: 0.4, rest: 0.5 },
-      dust:     { drag: 4.5, rise: [0.25, 0.55], scale: [0.55, 1.3], alpha: 0.75, life: [0.3, 0.48] },
+                  scale: [1.7, 2.6], life: [1.6, 2.4], fout: 0.4, rest: 0.5 },
+      dust:     { drag: 4.5, rise: [0.25, 0.55], scale: [0.65, 1.5], alpha: 0.85, life: [0.3, 0.5] },
       twinkle:  { spin: 3, life: [0.26, 0.42] },
       heart:    { rise: [0.9, 1.5], drag: 0.9, sway: [0.35, 0.6], swayF: [3.4, 5], wob: 0.25, scale: [1.3, 2],
                   pop: 0.14, life: [0.95, 1.35], fout: 0.4 },
@@ -86,19 +89,22 @@
     sale:    { stars: [3, 6], speed: [2, 3.4], ring: [0.2, 0.9], bigValue: 150 },
     merge:   { scale: [1.1, 1.5] },
     coins:   { plus: [3, 12], plusPerMag: 0.9, catPlus: 2, delay: 0.2, over: 0.55, stars: [5, 12], burstAt: 0.42, glints: 6 },
-    pad:     { openDust: 6, openSparks: 6, firstStars: 4, ringR: 0.85, buyStars: 9, buyRing: [1.5, 3.3] },
+    pad:     { openDust: 8, openDustScale: 1.5, openGrass: 7, openSparks: 6, firstStars: 5, ringR: 0.85,
+               buyStars: 9, buyRing: [1.5, 3.3] },
     upgrade: { stars: [9, 16], speed: [2.2, 3.8], confetti: 14, sweepTicks: 6, sweepPer: [3, 4],
+               ringOver: [1.3, 2.2], glowOver: [0.9, 1.8], flatMin: 0.5,   // ring / flash: at most this much (u) larger than the object
                pop: 0.25, transform: 0.6, shake: 3.5, shakeTime: 0.22 },
-    cat:     { hearts: 9, sparkles: 6, trail: 7, trailEvery: 0.22, punch: 0.5 },
+    cat:     { hearts: 9, sparkles: 6, trail: 7, trailEvery: 0.22 },
     discovery: { fadeIn: 0.18, fadeOut: 0.2, lift: 0.75, rays: 1.15, raysMin: 0.72, raysSpin: 0.7, spacing: 2.6,
-                 max: 3, pipsScale: 1.4, sparkles: 8, confetti: 6, queue: 8 },
+                 max: 3, pipsScale: 1.4, pipsDrop: 0.31, pipsRoom: 0.5, minK: 0.62,   // pips: centre this far under the copy's edge
+                 sparkles: 8, confetti: 6, queue: 8 },
     spark:   { minTime: 0.14, maxTime: 0.5, trail: 0.03, scale: 1.5, goldScale: 2, plain: 1, match: [2, 3], bend: [0.25, 0.6] },
     pair:    { stars: 3, leaves: 5, ring: [1.1, 1.85] },
     jackpot: {
       rarityGain: 0.18,         // particle counts x (1 + this x rarity)
       punch: 0.8, punchPerRarity: 0.05, punchTime: 0.5,
       shake: 4.5, shakePerRarity: 0.375, shakeTime: 0.3,
-      glow: 5.5, ring: 5.6,
+      glow: 4.2, glowPerRarity: 0.3, glowAlpha: 0.55, ring: 5.6,
       stars: 14, confetti: 34, leaves: 14,
       cannonUp: [3, 6.5], cannonSide: 2.6,
       showerFrom: 0.15, showerTo: 2.5, showerRate: [16, 5],   // pieces per second, start -> end
@@ -106,8 +112,13 @@
       secondFrom: 2, secondAt: 1.2,                           // rarity >= secondFrom: a second burst (the second fanfare phrase)
       motesFrom: 3, moteRate: 9,                              // rarity >= motesFrom: glowing motes rise from the roots
       minGap: 0.5,                                            // a full show this young turns a new Jackpot into the short one
-      short: { stars: 8, confetti: 10, leaves: 5, punch: 0.35, punchTime: 0.25 }
+      short: { stars: 8, confetti: 10, leaves: 5, punch: 0.35, punchTime: 0.25 },
+      // the sunburst on the ground behind the tree, in the colour of the rarity
+      sun: { r: 4, rPerRarity: 0.05, time: 1.4, timePerRarity: 0.2, alpha: 1 }
     },
+    // sunburst (rarity_rays stamped on the GROUND layer: light from behind the tree, under fruit and bodies),
+    // centred on the canopy
+    sun:     { fadeIn: 0.14, fadeInRef: 3, fadeOut: 0.6, spin: 0.5, grow: 0.3 },
     finale: {
       calmBefore: 0.8,          // the show has thinned out this long before the end card (finale.show)
       minAfter: 4,              // ... but always lasts this long after the mega Jackpot
@@ -116,12 +127,15 @@
       // the tree turns gold (at finaleStart)
       goldStars: 14, goldLeaves: 18, goldSweepTicks: 8, goldSweepPer: 5, goldRing: 6.5, moteRate: 16,
       // the mega Jackpot
-      stars: 26, confetti: 80, leaves: 22, glow: 9, rings: [7, 8.5, 10], ringGap: 0.12,
+      stars: 26, confetti: 80, leaves: 22, glow: 5.6, glowAlpha: 0.6, rings: [7, 8.5, 10], ringGap: 0.12,
       cannonUp: [4, 8], cannonSide: 3.4, punch: 1, punchTime: 0.6, shake: 6, shakeTime: 0.3,
       // afterwards
       rain: [28, 9], rainDecay: 5, rainStars: 0.16,           // confetti per second from above the screen, start -> end
       twinkleRate: 12,
-      fwFirst: 0.5, fwEvery: [0.45, 0.75], fwStars: 12, fwConfetti: 6, fwSpeed: [3, 4.2],
+      fwFirst: 0.5, fwEvery: [0.4, 0.65], fwStars: 14, fwConfetti: 8, fwSpeed: [3.3, 4.5],
+      fwRise: [1.6, 2.6], fwRiseTime: 0.3,                    // each firework climbs this far (u) in this time, then bursts
+      sunGold: { r: 4.2, time: 1.6, alpha: 0.85 },            // the sunburst when the tree turns gold ...
+      sunMega: { r: 5.4, alpha: 1, fadeOut: 1.6 },            // ... and the big one that stays from the mega Jackpot on
       coinPulses: 4, coinFirst: 0.6, coinGap: 1, standPunch: 0.6
     },
     boots:   { every: 0.12 },                                 // CONTRACT D.10: one dust burst per 0.12 s
@@ -136,6 +150,7 @@
   var NOISE = 0, MINOR = 1, EVENT = 2, MILESTONE = 3, PEAK = 4;   // budget classes
   var GROUND = 0, UNDER = 1, OVER = 2;                            // draw order: ground layer, air (glows, rings), air
   var BALLISTIC = 0, PATH = 1;                                    // motion
+  var ARRIVE_BRANCH = 1, ARRIVE_FIREWORK = 2;                     // what a PATH particle does where it arrives
   var LAND_NONE = 0, LAND_FADE = 1, LAND_REST = 2, LAND_BOUNCE = 3;
 
   // ===========================================================================
@@ -170,7 +185,7 @@
   // ===========================================================================
   var SPR = [];
   function sprite(name, variant, level) {
-    SPR.push({ name: name, variant: variant, level: level || 1, stamp: -1, ok: false, cv: null, ox: 0, oy: 0, dw: 0, dh: 0 });
+    SPR.push({ name: name, variant: variant, level: level || 1, stamp: -1, ok: false, cv: null, ox: 0, oy: 0, dw: 0, dh: 0, w: 1 });
     return SPR.length - 1;
   }
   var K = {
@@ -184,9 +199,18 @@
     ring: sprite('p_ring', null, 2),
     plus: sprite('fx_plus', null, 2),
     rglow: [],
+    rays: [],                 // the fruit artist's ray burst, one per rarity (sunburst behind the tree)
     coin: sprite('coin', null, 1)
   };
-  (function () { for (var i = 0; i < rarityIds.length; i++) K.rglow.push(sprite('fx_glow', rarityIds[i], 1)); })();
+  (function () {
+    for (var i = 0; i < rarityIds.length; i++) {
+      K.rglow.push(sprite('fx_glow', rarityIds[i], 1));
+      K.rays.push(sprite('rarity_rays', rarityIds[i], 2));
+    }
+  })();
+  // sprite names of the discovery pop, built once (no string building per frame)
+  var FRUIT_SPRITE = [];
+  (function () { for (var i = 0; i < C.fruits.length; i++) FRUIT_SPRITE.push('fruit_' + C.fruits[i].id); })();
   // confetti colours (indices into K.conf: red orange yellow green blue purple) that say "this rarity";
   // rarity is never shown by colour alone (pips, halo ...), the colour only flavours the party
   var PALETTE = [[0, 1, 2, 3, 4, 5], [3, 3, 3, 2, 3, 1], [4, 4, 4, 2, 4, 5], [5, 5, 5, 4, 5, 0], [2, 2, 1, 2, 1, 2]];
@@ -211,7 +235,7 @@
     this.life = 0.5; this.age = 0; this.delay = 0;
     this.land = LAND_NONE; this.rest = 0.3; this.bounces = 0;
     this.x0 = 0; this.y0 = 0; this.cx = 0; this.cy = 0; this.tx = 0; this.ty = 0;   // PATH: bezier in draw space
-    this.trail = 0; this.acc = 0; this.arrive = 0;
+    this.trail = 0; this.acc = 0; this.arrive = 0; this.tag = 0;
     this.sc = 0; this.al = 0; this.fx = 1;         // what draw() uses, computed once per frame in update()
   }
   var pool = [], freeStack = new Int16Array(MAX), freeTop = 0, live = 0, seq = 0;
@@ -268,7 +292,7 @@
     p.a0 = 1; p.fin = 0; p.fout = 0.15;
     p.life = 0.5; p.age = 0; p.delay = 0;
     p.land = LAND_NONE; p.rest = 0.3; p.bounces = 0;
-    p.trail = 0; p.acc = 0; p.arrive = 0;
+    p.trail = 0; p.acc = 0; p.arrive = 0; p.tag = 0;
     p.sc = 0; p.al = 0; p.fx = 1;
     return p;
   }
@@ -487,7 +511,7 @@
       p.land = LAND_REST;
     }
     p.z = Math.max(0.05, p.y - drawY);
-    p.life = Math.max(p.life, Math.min(p.z / terminal + 0.9, 4.5));
+    p.life = Math.max(p.life, Math.min(p.z / terminal + 0.9, T.fallMax));
   }
 
   // ---- compound bursts -------------------------------------------------------------
@@ -657,7 +681,7 @@
     p.x = x0; p.y = y0;
     p.s0 = p.s1 = gold ? S.goldScale : S.scale; p.rot = rnd() * TAU; p.vrot = 9;
     p.life = dur; p.fin = 0.03; p.fout = 0.04;
-    p.trail = reduced ? 0 : S.trail; p.arrive = 1;
+    p.trail = reduced ? 0 : S.trail; p.arrive = ARRIVE_BRANCH;
     return p;
   }
   function onSpinResult(state, ev) {
@@ -696,12 +720,54 @@
     }
   }
 
+  // ---- sunburst --------------------------------------------------------------------------
+  // One big ray burst (the fruit artist's rarity_rays) on the GROUND layer, centred on the
+  // canopy: light breaking out from behind the tree, in the colour of the rarity.
+  // It lies under fruit, shadows and bodies, so it hides nothing; its radius stays short of the
+  // pads beside the tree. Jackpots flash it, the finale keeps the golden one up.
+  var sun = { on: false, t: 0, dur: 1, r: 3, rarity: 0, alpha: 0.8, fin: 0.14, fout: 0.6, x: 0, y: 0 };
+  function startSun(state, rarity, r, dur, alpha, fout) {
+    var cn = canopy(state);
+    // a running bigger or longer one is never replaced by a smaller one (finale > Jackpot)
+    if (sun.on && sun.r > r && sun.dur - sun.t > dur) return;
+    sun.on = true; sun.t = 0; sun.dur = dur; sun.r = r; sun.rarity = U.clamp(rarity | 0, 0, 4);
+    sun.alpha = alpha; sun.fout = Math.min(fout, dur * 0.6);
+    sun.fin = T.sun.fadeIn * Math.max(1, r / T.sun.fadeInRef);   // a bigger one opens more slowly (comfort: no flash)
+    sun.x = cn.cx; sun.y = cn.cy;
+  }
+  function runSun(dt) {
+    if (!sun.on) return;
+    sun.t += dt;
+    if (sun.t >= sun.dur) sun.on = false;
+  }
+  function drawSun(ctx) {
+    var V = FTS.View, S = T.sun, s = SPR[K.rays[sun.rarity]], t = sun.t, left = sun.dur - t, a = sun.alpha, k, u, c, sn;
+    var dpr, ppu, X, Y;
+    if (!sun.on || !V) return;
+    if (s.stamp !== drawStamp) prepare(s, V.cam.ppu);
+    if (!s.ok) return;
+    // opens fast with a little overshoot, breathes slowly, fades out
+    if (t < sun.fin) { u = t / sun.fin; a *= u; k = 0.55 + 0.45 * u * (2 - u); }
+    else { u = Math.min(1, (t - sun.fin) / S.grow); k = 1 + 0.1 * Math.sin(Math.PI * u) * (1 - u) + (reduced ? 0 : 0.03 * Math.sin(t * 2.6)); }
+    if (left < sun.fout) a *= left / sun.fout;
+    if (a <= 0.01) return;
+    dpr = V.dpr; ppu = V.cam.ppu;
+    X = (V.ox + sun.x * ppu) * dpr; Y = (V.oy + sun.y * ppu) * dpr;
+    k *= 2 * sun.r / s.w * dpr;                            // the sprite's box (s.w u wide) -> a burst of radius sun.r
+    u = reduced ? 0.2 : 0.2 + t * S.spin;
+    c = Math.cos(u) * k; sn = Math.sin(u) * k;
+    ctx.globalAlpha = a > 1 ? 1 : a;
+    ctx.setTransform(c, sn, -sn, c, X, Y);
+    ctx.drawImage(s.cv, -s.ox, -s.oy, s.dw, s.dh);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
+  }
+
   // ---- Jackpot ---------------------------------------------------------------------------
   var jack = { on: false, t: 0, dur: 0, k: 1, rarity: 0, accShower: 0, accTwinkle: 0, accMote: 0, second: true };
 
   function jackpotBurst(state, rarity, k, amount, cls) {
     var J = T.jackpot, cn = canopy(state), m = L.tree.machine, i, n;
-    glow(cls, K.rglow[rarity], cn.cx, cn.cy, 0, 1.2, (J.glow + rarity * 0.5) * amount, 0.55, 0.62);
+    glow(cls, K.rglow[rarity], cn.cx, cn.cy, 0, 1.2, (J.glow + rarity * J.glowPerRarity) * amount, 0.55, J.glowAlpha);
     ring(cls, UNDER, m.x, m.y, 0, 1.3, J.ring * amount, 0.5, 0.8, 1);
     n = qty(J.stars * k * amount, cls);
     for (i = 0; i < n; i++) {
@@ -717,13 +783,14 @@
     var Sh = T.jackpot.short, m = L.tree.machine, i, n;
     punch('tree', Sh.punch, Sh.punchTime);
     buzz(T.haptic.jackpotShort);
-    ring(EVENT, UNDER, m.x, m.y, 0, 1.3, 3.6, 0.35, 0.7, 1);
-    n = qty(Sh.stars * k, EVENT);
-    for (i = 0; i < n; i++) { rimPoint(m.x, m.y, m.w, m.h, A); star(EVENT, i % 3 !== 0, A.x, A.y, 0, A.z + rr(-0.4, 0.4), rr(2.6, 4.4), rr(1.2, 1.8)); }
-    n = qty(Sh.confetti * k, EVENT);
-    for (i = 0; i < n; i++) cannon(state, EVENT, rarity, 2.4, 4.6, 2);
-    n = qty(Sh.leaves, EVENT);
-    for (i = 0; i < n; i++) canopyLeaf(state, EVENT, 1.3);
+    // few particles, but of the peak class: a Jackpot always has room, also right after a big one
+    ring(PEAK, UNDER, m.x, m.y, 0, 1.3, 3.6, 0.35, 0.7, 1);
+    n = qty(Sh.stars * k, PEAK);
+    for (i = 0; i < n; i++) { rimPoint(m.x, m.y, m.w, m.h, A); star(PEAK, i % 3 !== 0, A.x, A.y, 0, A.z + rr(-0.4, 0.4), rr(2.6, 4.4), rr(1.2, 1.8)); }
+    n = qty(Sh.confetti * k, PEAK);
+    for (i = 0; i < n; i++) cannon(state, PEAK, rarity, 2.4, 4.6, 2);
+    n = qty(Sh.leaves, PEAK);
+    for (i = 0; i < n; i++) canopyLeaf(state, PEAK, 1.3);
   }
   function onJackpot(state, ev) {
     var J = T.jackpot, rarity = U.clamp(num(ev.rarity, 0) | 0, 0, 4), k = 1 + J.rarityGain * rarity;
@@ -734,6 +801,7 @@
     punch('tree', Math.min(1, J.punch + J.punchPerRarity * rarity), J.punchTime);
     shake(J.shake + J.shakePerRarity * rarity, J.shakeTime);
     buzz(T.haptic.jackpot);
+    startSun(state, rarity, J.sun.r + J.sun.rPerRarity * rarity, J.sun.time + J.sun.timePerRarity * rarity, J.sun.alpha, T.sun.fadeOut);
     jackpotBurst(state, rarity, k, 1, PEAK);
   }
   /** One piece of the shower that follows a Jackpot: a leaf or a bit of confetti from the canopy. */
@@ -789,10 +857,11 @@
   /** The tree turns gold: rings run over the ground, gold climbs the trunk, the canopy flashes. */
   function goldTransform(state) {
     var F = T.finale, cn = canopy(state), i, n, p, a;
+    startSun(state, 4, F.sunGold.r, F.sunGold.time, F.sunGold.alpha, T.sun.fadeOut);
     p = ring(PEAK, GROUND, L.tree.x, L.tree.y + 0.2, 0, 1, F.goldRing, 0.6, 0.8, T.land.squash);
     p = ring(PEAK, GROUND, L.tree.x, L.tree.y + 0.2, 0, 1, F.goldRing * 1.2, 0.7, 0.6, T.land.squash);
     if (p) p.delay = 0.18;
-    glow(PEAK, K.glowG, cn.cx, cn.cy, 0, 1, F.glow, 0.7, 0.7);
+    glow(PEAK, K.glowG, cn.cx, cn.cy, 0, 1, F.glow, 0.7, F.glowAlpha);
     cue(0, CUE_SWEEP, L.tree.x, (cn.top + L.tree.y) / 2, cn.w * 0.85, L.tree.y - cn.top, F.goldSweepPer, 1, -1, F.goldSweepTicks, 0.7 / F.goldSweepTicks);
     n = qty(F.goldStars, PEAK);
     for (i = 0; i < n; i++) {
@@ -813,8 +882,10 @@
     punch('tree', F.punch, F.punchTime);
     shake(F.shake, F.shakeTime);
     buzz(T.haptic.mega);
-    glow(PEAK, K.glowG, cn.cx, cn.cy, 0, 1.5, F.glow * 1.15, 0.7, 0.75);
-    glow(PEAK, K.rglow[rarity], cn.cx, cn.cy, 0, 1, F.glow * 0.7, 0.5, 0.6);
+    sun.on = false;                                           // the big golden sunburst stays until the show calms down
+    startSun(state, 4, F.sunMega.r, Math.max(2, fin.end - fin.t), F.sunMega.alpha, F.sunMega.fadeOut);
+    glow(PEAK, K.glowG, cn.cx, cn.cy, 0, 1.5, F.glow * 1.15, 0.7, F.glowAlpha);
+    glow(PEAK, K.rglow[rarity], cn.cx, cn.cy, 0, 1, F.glow * 0.7, 0.5, F.glowAlpha * 0.8);
     for (i = 0; i < F.rings.length; i++) {
       p = ring(PEAK, UNDER, cn.cx, cn.cy + 0.4, 0, 1.5, F.rings[i], 0.6, 0.8, 1);
       if (p) p.delay = i * F.ringGap;
@@ -834,25 +905,37 @@
     if (!fin.on) startFinale(state, false);
     megaBurst(state, rarity);
   }
-  /** A firework over the yard: flash, ring, a wheel of stars, a puff of confetti. Never over the reels. */
+  /**
+   * A firework over the yard. A rocket (a spark with a trail) climbs for a moment, then bursts:
+   * flash, ring, a clean wheel of stars, a puff of confetti in one colour. Never over the reels.
+   */
   function firework(state) {
-    var F = T.finale, m = L.tree.machine, x, y, i, n, a, color = Math.floor(rnd() * 6), gold = rnd() < 0.6, tries = 0, p;
+    var F = T.finale, m = L.tree.machine, x, y, color = Math.floor(rnd() * 6), gold = rnd() < 0.6, tries = 0, p;
     visible(VW);
     do {
       x = rr(Math.max(0.8, VW.x0 + 0.8), Math.min(C.world.w - 0.8, VW.x1 - 0.8));
       y = rr(Math.max(0.4, VW.y0 + 0.8), Math.min(9.5, VW.y1 - 1.5));
     } while (tries++ < 6 && Math.abs(x - m.x) < m.w / 2 + 0.9 && Math.abs(y - m.y) < m.h / 2 + 0.9);
-    glow(PEAK, gold ? K.glowG : K.glowW, x, y, 0, 0.5, 3.4, 0.32, 0.7);
-    ring(PEAK, UNDER, x, y, 0, 0.4, 2.8, 0.45, 0.8, 1);
-    n = qty(F.fwStars, PEAK);
-    for (i = 0; i < n; i++) {
-      a = TAU * (i + 0.5 * rnd()) / n;
-      star(PEAK, gold ? i % 3 !== 0 : i % 3 === 0, x, y, 0, a, rr(F.fwSpeed[0], F.fwSpeed[1]), rr(1.3, 2));
+    if (reduced) { fireworkBurst(x, y, color, gold); return; }
+    p = sparkTo(PEAK, gold, x + rr(-0.5, 0.5), y + rr(F.fwRise[0], F.fwRise[1]), x, y, F.fwRiseTime);
+    if (!p) return;
+    p.arrive = ARRIVE_FIREWORK; p.tag = color + (gold ? 8 : 0);
+    p.cx = (p.x0 + x) / 2 + rr(-0.15, 0.15); p.cy = (p.y0 + y) / 2;   // nearly straight up
+    p.s0 = p.s1 = 2.1; p.trail = 0.022;
+  }
+  function fireworkBurst(x, y, color, gold) {
+    var F = T.finale, i, n, a, a0 = rnd() * TAU, p, v;
+    glow(PEAK, gold ? K.glowG : K.glowW, x, y, 0, 0.5, 3.8, 0.32, 0.75);
+    ring(PEAK, UNDER, x, y, 0, 0.4, 3.1, 0.45, 0.8, 1);
+    n = qty(F.fwStars, PEAK); v = rr(F.fwSpeed[0], F.fwSpeed[1]);
+    for (i = 0; i < n; i++) {                       // one speed for the whole wheel: it opens as a clean circle
+      a = a0 + TAU * i / n;
+      star(PEAK, gold ? i % 3 !== 0 : i % 3 === 0, x, y, 0, a, v * rr(0.94, 1.06), rr(1.4, 2.1));
     }
     n = qty(F.fwConfetti, PEAK);
     for (i = 0; i < n; i++) {
-      a = rnd() * TAU;
-      p = confetti(PEAK, rnd() < 0.7 ? color : Math.floor(rnd() * 6), x, y, 0, Math.cos(a) * rr(1, 2.6), Math.sin(a) * rr(1, 2.6) + 1, LAND_NONE);
+      a = a0 + TAU * (i + 0.5) / n;
+      p = confetti(PEAK, rnd() < 0.8 ? color : Math.floor(rnd() * 6), x, y, 0, Math.cos(a) * v * 0.5, Math.sin(a) * v * 0.5 + 0.8, LAND_NONE);
       if (p) p.life = rr(0.9, 1.4);
     }
   }
@@ -928,32 +1011,42 @@
     for (i = 0; i < T.discovery.max; i++) pops.push({ on: false, type: 0, rarity: 0, t: 0, ox: 0, order: 0 });
     for (i = 0; i < T.discovery.queue; i++) popQueue.push(0);
   })();
-  var popSeq = 0, DO = { variant: null, scale: 1, rot: 0, alpha: 1, hq: false };
-  var POPC = { x: 0, y: 0, r: 1, rays: 1 };
+  var popSeq = 0, popsOn = 0, popK = 1, DO = { variant: null, scale: 1, rot: 0, alpha: 1, hq: false };
+  var POPC = { x: 0, y: 0, r: 1, k: 1, rays: 1 };
 
   function onDiscovery(state, ev) {
     var type = num(ev.type, -1) | 0;
     if (type < 0 || type >= C.fruits.length || popQueued >= popQueue.length) return;
     popQueue[popQueued++] = type;
   }
-  /** Centre of pop number `rank` of `count` showing (draw space, u), the fruit radius, the ray scale. */
+  /**
+   * Where a pop is drawn: centre (draw space, u), the radius r of the copy, its size factor k and the
+   * ray scale. It stands above the tree. Where the screen ends just above the tree (landscape: the
+   * yard fills the height) it comes down over the canopy instead, and shrinks (never below
+   * discovery.minK) so that the copy and its pips end above the reels.
+   */
   function popPlace(state, type, offset, out) {
     var V = FTS.View, D = T.discovery, cn = canopy(state), f = C.fruits[type], ppu = (V && V.cam) ? V.cam.ppu : 32;
-    var r = f.size * C.discovery.scale / 2, x = cn.cx + offset, y = cn.top - D.lift, mTop = L.tree.machine.y - L.tree.machine.h / 2;
+    var r = f.size * C.discovery.scale / 2, x = cn.cx + offset, y, mTop = L.tree.machine.y - L.tree.machine.h / 2, k = 1;
+    var pips = C.rarities[f.rarity].pips > 0 ? D.pipsRoom : 0.06;
     visible(VW);
     var topPx = (V && V.avail) ? V.avail.y0 : 0;               // in portrait: below the HUD row
-    var yMin = ((V ? topPx - V.oy : 0) / ppu) + r + 0.12;
-    if (y < yMin) y = yMin;                                     // the whole copy stays on screen ...
+    var top = (V ? topPx - V.oy : 0) / ppu + 0.12;              // the copy's upper edge may not be above this
+    var room = mTop - 0.06 - top;                               // from there down to the top of the machine
+    if (cn.top - D.lift - r < top && 2 * r + pips > room) k = U.clamp(room / (2 * r + pips), D.minK, 1);
+    r *= k;
+    y = cn.top - D.lift;
+    if (y < top + r) y = top + r;                               // the whole copy stays on screen ...
     if (y > VW.y1 - r - 0.4) y = VW.y1 - r - 0.4;               // ... also when the camera follows the player
     if (x < VW.x0 + r + 0.1) x = VW.x0 + r + 0.1;
     if (x > VW.x1 - r - 0.1) x = VW.x1 - r - 0.1;
-    out.x = x; out.y = y; out.r = r;
+    out.x = x; out.y = y; out.r = r; out.k = k;
     // the rays may not reach down over the reels
     out.rays = U.clamp((mTop - y) / 1.6, D.raysMin, D.rays) * (r / 0.93);
     return out;
   }
   function startPop(state, type) {
-    var D = T.discovery, i, p = null, active = 0, rarity = C.fruits[type].rarity, n, c;
+    var D = T.discovery, i, p = null, active = 0, rarity = C.fruits[type].rarity, n, c, q;
     for (i = 0; i < pops.length; i++) { if (pops[i].on) active++; else if (!p) p = pops[i]; }
     if (!p) return false;
     p.on = true; p.type = type; p.rarity = rarity; p.t = 0; p.order = ++popSeq;
@@ -965,13 +1058,14 @@
       n = qty(D.sparkles + rarity * 2, MILESTONE);
       for (i = 0; i < n; i++) {
         c = TAU * (i + rnd()) / n;
-        star(MILESTONE, rarity === 4 || i % 2 === 0, POPC.x + Math.cos(c) * POPC.r * 0.8, POPC.y - Math.sin(c) * POPC.r * 0.8, 0, c, rr(2.2, 3.8), rr(1.2, 1.9));
+        q = star(MILESTONE, rarity === 4 || i % 2 === 0, POPC.x + Math.cos(c) * POPC.r * 0.8, POPC.y - Math.sin(c) * POPC.r * 0.8, 0, c, rr(2.2, 3.8), rr(1.2, 1.9));
+        if (q) q.ord = UNDER;                                   // the burst comes from BEHIND the copy and never covers it
       }
       n = qty(D.confetti * (1 + rarity * 0.5), MILESTONE);
       for (i = 0; i < n; i++) {
         c = rnd() * TAU;
-        var q = confetti(MILESTONE, pickColor(rarity), POPC.x, POPC.y, 0, Math.cos(c) * rr(1.2, 3), Math.sin(c) * rr(1.2, 3) + 1.2, LAND_NONE);
-        if (q) q.life = rr(0.9, 1.4);
+        q = confetti(MILESTONE, pickColor(rarity), POPC.x, POPC.y, 0, Math.cos(c) * rr(1.2, 3), Math.sin(c) * rr(1.2, 3) + 1.2, LAND_NONE);
+        if (q) { q.life = rr(0.9, 1.4); q.ord = UNDER; }
       }
     }
     return true;
@@ -994,24 +1088,29 @@
       popQueued--; active++;
     }
     // several at once stand side by side; they slide to their places
+    if (active) { popPlace(state, 0, 0, POPC); popK = POPC.k < 1 ? Math.max(POPC.k, 0.8) : 1; }
     for (i = 0; i < pops.length; i++) {
       p = pops[i];
       if (!p.on) continue;
       rank = 0;
       for (j = 0; j < pops.length; j++) if (pops[j].on && pops[j].order < p.order) rank++;
-      target = (rank - (active - 1) / 2) * D.spacing;
+      target = (rank - (active - 1) / 2) * D.spacing * popK;
       k = Math.min(1, dt * 10);
       p.ox += (target - p.ox) * k;
     }
+    popsOn = active;
   }
-  function drawPops(ctx, state) {
-    var V = FTS.View, D = T.discovery, dur = C.discovery.show, i, p, f, env, sc, u, bob, alpha, X, Y, ppu;
+  /**
+   * The discovery pops, in two parts so that particles can pass between them:
+   * rays = true draws the ray bursts, rays = false the big copies and their pips.
+   */
+  function drawPops(ctx, state, rays) {
+    var V = FTS.View, D = T.discovery, dur = C.discovery.show, i, p, env, sc, u, bob, alpha, X, Y, ppu;
     if (!V) return;
     ppu = V.cam.ppu;
     for (i = 0; i < pops.length; i++) {
       p = pops[i];
       if (!p.on) continue;
-      f = C.fruits[p.type];
       popPlace(state, p.type, p.ox, POPC);
       // in with an overshoot, a gentle bob while it shows, out by shrinking and fading
       alpha = 1;
@@ -1020,18 +1119,21 @@
       else env = 1;
       if (env < 0) env = 0;
       bob = reduced ? 0 : Math.sin(p.t * 3.4) * 0.07;
-      sc = C.discovery.scale * env * (reduced ? 1 : 1 + 0.025 * Math.sin(p.t * 7.5));
+      sc = C.discovery.scale * POPC.k * env * (reduced ? 1 : 1 + 0.025 * Math.sin(p.t * 7.5));
       X = V.ox + POPC.x * ppu; Y = V.oy + (POPC.y + bob) * ppu;
-      DO.hq = false;
-      DO.variant = rarityIds[p.rarity]; DO.scale = POPC.rays * (0.8 + 0.2 * env); DO.alpha = 0.9 * alpha;
-      DO.rot = reduced ? 0 : p.t * D.raysSpin;
-      SP.draw(ctx, 'rarity_rays', X, Y, DO);
+      if (rays) {
+        DO.hq = false;
+        DO.variant = rarityIds[p.rarity]; DO.scale = POPC.rays * (0.8 + 0.2 * env); DO.alpha = 0.9 * alpha;
+        DO.rot = reduced ? 0 : p.t * D.raysSpin;
+        SP.draw(ctx, 'rarity_rays', X, Y, DO);
+        continue;
+      }
       DO.hq = true;
       DO.variant = null; DO.scale = sc; DO.alpha = alpha; DO.rot = reduced ? 0 : Math.sin(p.t * 3.4 + 1) * 0.05;
-      SP.draw(ctx, 'fruit_' + f.id, X, Y, DO);
+      SP.draw(ctx, FRUIT_SPRITE[p.type], X, Y, DO);
       if (C.rarities[p.rarity].pips > 0) {
-        DO.variant = rarityIds[p.rarity]; DO.scale = D.pipsScale * env; DO.rot = 0;
-        SP.draw(ctx, 'pips', X, Y + (POPC.r * env + 0.24) * ppu, DO);
+        DO.variant = rarityIds[p.rarity]; DO.scale = D.pipsScale * POPC.k * env; DO.rot = 0;
+        SP.draw(ctx, 'pips', X, Y + (POPC.r * env + D.pipsDrop * POPC.k) * ppu, DO);
       }
     }
   }
@@ -1135,17 +1237,25 @@
   function onPadOpen(state, ev) {
     var Pa = T.pad, i, n, a, p;
     if (!padPoint(state, ev, B) || !take('pad')) return;
-    // dust all around as the plate breaks out of the ground, sparkles over its rim; the face stays clear
+    // the plate breaks out of the ground: dust rolls away all around, torn grass flies off and
+    // lands outside, sparkles run over the rim. The face of the pad stays clear.
     n = qty(Pa.openDust, EVENT);
     for (i = 0; i < n; i++) {
       a = TAU * (i + rnd() * 0.6) / n;
-      p = dust(EVENT, GROUND, B.x + Math.cos(a) * Pa.ringR, B.y + Math.sin(a) * Pa.ringR * 0.8, 0.03, Math.cos(a) * 1.3, Math.sin(a) * 1.0, 1.1);
-      if (p) p.vz *= 0.5;
+      p = dust(EVENT, GROUND, B.x + Math.cos(a) * Pa.ringR, B.y + Math.sin(a) * Pa.ringR, 0.03, Math.cos(a) * 1.9, Math.sin(a) * 1.5, Pa.openDustScale);
+      if (p) { p.vz *= 0.5; p.life *= 1.25; }
+    }
+    n = qty(Pa.openGrass, EVENT);
+    for (i = 0; i < n; i++) {
+      a = TAU * (i + rnd()) / n;
+      p = leaf(EVENT, false, B.x + Math.cos(a) * 0.6, B.y + Math.sin(a) * 0.5, 0.1, Math.cos(a) * rr(2.2, 3.6), rr(2.2, 3.8), LAND_REST);
+      if (p) { p.vy = Math.sin(a) * rr(1, 1.8); p.s0 = p.s1 = rr(0.9, 1.4); p.swayA *= 0.4; p.life = 1.4; }
     }
     n = qty(Pa.openSparks, EVENT);
     for (i = 0; i < n; i++) {
       a = TAU * (i + rnd()) / n;
-      p = twinkle(EVENT, i % 2 === 0, B.x + Math.cos(a) * Pa.ringR, B.y + Math.sin(a) * Pa.ringR * 0.8, rr(0.1, 0.5), rr(1.2, 1.8));
+      // (on the rim, never on the face: the plate is a circle of radius 0.6 seen from above)
+      p = twinkle(EVENT, i % 2 === 0, B.x + Math.cos(a) * Pa.ringR, B.y + Math.sin(a) * Pa.ringR, Math.sin(a) < 0 ? rr(0, 0.4) : rr(0, 0.12), rr(1.2, 1.8));
       if (p) p.delay = 0.05 + i * 0.03;
     }
     if (ev.first) starFan(EVENT, qty(Pa.firstStars, EVENT), B.x, B.y - 0.7, 0, 0.5, Math.PI - 0.5, 2, 3.2, 1.3, 2);
@@ -1167,9 +1277,14 @@
    * (cx, cy) centre in draw space, w x h its size, groundY where confetti comes down.
    */
   function celebrate(state, cx, cy, w, h, groundY, major, gold, rarity, who, whoZ) {
-    var Up = T.upgrade, cls = MILESTONE, size = Math.max(w, h), i, n;
-    ring(cls, UNDER, cx, cy, 0, size * 0.5, size * (major ? 2.3 : 1.7), Up.pop * (major ? 1.6 : 1.3), 0.8, 1);
-    glow(cls, gold ? K.glowG : K.glowW, cx, cy, 0, 0.6, size * (major ? 2.7 : 1.9), Up.pop * 1.5, major ? 0.7 : 0.5);
+    var Up = T.upgrade, cls = MILESTONE, size = Math.max(w, h), i, n, p;
+    // ring and flash keep to the object: a little larger than it, and flat for a wide, low one (the stand)
+    var flat = U.clamp(h / w, Up.flatMin, 1);
+    var rs = Math.min(size * (major ? 2.3 : 1.7), size + (major ? Up.ringOver[1] : Up.ringOver[0]));
+    var gs = Math.min(size * (major ? 2.7 : 1.9), size + (major ? Up.glowOver[1] : Up.glowOver[0]));
+    ring(cls, UNDER, cx, cy, 0, size * 0.5, rs, Up.pop * (major ? 1.6 : 1.3), 0.8, flat);
+    p = glow(cls, gold ? K.glowG : K.glowW, cx, cy, 0, 0.6, gs, Up.pop * 1.5, major ? 0.65 : 0.5);
+    if (p) p.syk = flat;
     n = qty(major ? Up.stars[1] : Up.stars[0], cls);
     for (i = 0; i < n; i++) {
       rimPoint(cx, cy, w * 0.8, h * 0.8, A);
@@ -1236,10 +1351,10 @@
         celebrate(state, L.cats.leverPost.x, L.cats.leverPost.y - 0.8, 1.3, 1.7, L.cats.leverPost.y + 0.3, true, true, 0, -1, 0);
         break;
       case 'haulerCat':                            // the cat house (catHired adds the hearts)
-        celebrate(state, L.catHouse.x, L.catHouse.y - L.catHouse.h * 0.5, L.catHouse.w, L.catHouse.h, L.catHouse.y + 0.9, true, true, 0, -1, 0);
+        celebrate(state, L.catHouse.x, L.catHouse.y - L.catHouse.h * 0.5, L.catHouse.w, L.catHouse.h, L.catHouse.y + 0.1, true, true, 0, -1, 0);
         break;
       case 'catBackpacks':                         // the cat house, and a sparkle on every hauler
-        celebrate(state, L.catHouse.x, L.catHouse.y - L.catHouse.h * 0.5, L.catHouse.w, L.catHouse.h, L.catHouse.y + 0.9, false, false, 0, -1, 0);
+        celebrate(state, L.catHouse.x, L.catHouse.y - L.catHouse.h * 0.5, L.catHouse.w, L.catHouse.h, L.catHouse.y + 0.1, false, false, 0, -1, 0);
         for (k = 0; state.cats && k < state.cats.length; k++) {
           cat = state.cats[k];
           if (cat.role !== 'hauler') continue;
@@ -1268,7 +1383,7 @@
       default:                                     // a pad this file does not know: celebrate on its target
         if (pad.target === 'player') { actor(state, 0, B); celebrate(state, B.x, B.y - 0.75, 1, 1.5, B.y, !!pad.major, true, 0, 0, 0.75); }
         else if (pad.target === 'stand') celebrate(state, S.x, S.y - size.spriteH * 0.5, size.w, size.spriteH, S.y + 0.5, !!pad.major, true, 0, -1, 0);
-        else if (pad.target === 'catHouse') celebrate(state, L.catHouse.x, L.catHouse.y - L.catHouse.h * 0.5, L.catHouse.w, L.catHouse.h, L.catHouse.y + 0.9, !!pad.major, true, 0, -1, 0);
+        else if (pad.target === 'catHouse') celebrate(state, L.catHouse.x, L.catHouse.y - L.catHouse.h * 0.5, L.catHouse.w, L.catHouse.h, L.catHouse.y + 0.1, !!pad.major, true, 0, -1, 0);
         else if (pad.target === 'machine') celebrate(state, m.x, m.y, m.w, m.h, L.tree.y + 0.6, !!pad.major, true, 0, -1, 0);
         else celebrate(state, cn.cx, cn.cy, cn.rx * 2, cn.ry * 2, L.tree.y + 1.4, !!pad.major, true, 0, -1, 0);
         break;
@@ -1278,7 +1393,7 @@
     var Ca = T.cat, x = num(ev.x, L.catHouse.door.x), y = num(ev.y, L.catHouse.door.y), cat = num(ev.cat, 0) | 0, i, n, a, p;
     if (!take('hearts')) return;
     // hiring a cat is a milestone: hearts pour out of the cat-house door and follow the cat on its way
-    if (ev.role !== 'hauler') punch('catHouse', Ca.punch, 0.3);   // (a hauler's upgrade already pops the cat house)
+    // (the cat house itself is squashed by the view on this event)
     glow(MILESTONE, K.glowW, x, y, 0.5, 0.5, 2.6, 0.4, 0.6);
     n = qty(Ca.hearts, MILESTONE);
     for (i = 0; i < n; i++) {
@@ -1338,11 +1453,14 @@
     p.flipF = 0; p.flip = 0; p.syk = 0.6; p.ord = GROUND;
     p.life = p.age + p.rest; p.fout = p.rest * 0.7;
   }
-  /** A reel spark reaches its branch: a twinkle and a tiny ring exactly where the fruit pops. */
-  function arrive(p) {
-    var gold = p.spr === K.sparkG, cls = p.cls;
-    twinkle(cls, gold, p.tx, p.ty, 0, gold ? 2.3 : 1.8);
-    ring(cls, UNDER, p.tx, p.ty, 0, 0.25, gold ? 1.3 : 0.95, 0.22, 0.7, 1);
+  /**
+   * A PATH particle has reached its end (it is already freed: its slot may be reused here).
+   * A reel spark: a twinkle and a tiny ring exactly where the fruit pops. A rocket: the firework.
+   */
+  function arrive(kind, cls, gold, x, y, tag) {
+    if (kind === ARRIVE_FIREWORK) { fireworkBurst(x, y, tag & 7, tag >= 8); return; }
+    twinkle(cls, gold, x, y, 0, gold ? 2.3 : 1.8);
+    ring(cls, UNDER, x, y, 0, 0.25, gold ? 1.05 : 0.9, 0.2, 0.65, 1);
   }
   function stepParticles(state, dt) {
     var n = 1, i, k, p, d, h, f, t, e, u, sc, al, left, q;
@@ -1358,8 +1476,9 @@
       }
       p.age += d;
       if (p.age >= p.life) {
-        if (p.arrive) arrive(p);                   // (never a peak-class spawn: p itself cannot be recycled here)
-        kill(p);
+        k = p.arrive; f = p.cls; q = p.spr === K.sparkG; t = p.tx; e = p.ty; u = p.tag;
+        kill(p);                                   // free it first: what it sets off may reuse the oldest particle
+        if (k) arrive(k, f, q, t, e, u);
         continue;
       }
       t = p.age / p.life;
@@ -1373,7 +1492,8 @@
           k = 0;
           while (p.acc >= p.trail && k++ < 4) {
             p.acc -= p.trail;
-            q = twinkle(NOISE, p.spr === K.sparkG, p.x + rr(-0.05, 0.05), p.y + rr(-0.05, 0.05), 0, p.s0 * 0.6);
+            // (a rocket's trail may use most of the pool, a reel spark's trail is the first thing to go)
+            q = twinkle(p.cls === PEAK ? MILESTONE : NOISE, p.spr === K.sparkG, p.x + rr(-0.05, 0.05), p.y + rr(-0.05, 0.05), 0, p.s0 * 0.6);
             if (q) q.life = 0.2;
           }
         }
@@ -1442,7 +1562,7 @@
     if (!e || !(e.canvas.width > 0)) { s.ok = false; return; }
     d = e.def;
     s.cv = e.canvas; s.dw = e.cw * unit / e.s; s.dh = e.ch * unit / e.s;
-    s.ox = (d.pad + d.ax * d.w) * unit; s.oy = (d.pad + d.ay * d.h) * unit;
+    s.ox = (d.pad + d.ax * d.w) * unit; s.oy = (d.pad + d.ay * d.h) * unit; s.w = d.w;
     s.ok = true;
   }
   function drawPass(ctx, ord) {
@@ -1516,8 +1636,8 @@
       for (i = 0; i < MAX; i++) if (pool[i].alive) kill(pool[i]);
       for (i = 0; i < CUES; i++) cues[i].on = false;
       for (i = 0; i < pops.length; i++) pops[i].on = false;
-      popQueued = 0; popSeq = 0;
-      jack.on = false; fin.on = false;
+      popQueued = 0; popSeq = 0; popsOn = 0;
+      jack.on = false; fin.on = false; sun.on = false;
       stress = false;
       bootAcc = 0; goldAcc = 0; clock = 0;
       rng = RNG.create(T.seed);
@@ -1529,6 +1649,7 @@
         fin.t = Math.max(0, (state.step - state.finale.startStep) / C.sim.hz);
         if (state.finale.megaDone) { fin.tj = Math.max(0, fin.t - 1); fin.nextFw = fin.t + 0.2; fin.pulse = T.finale.coinPulses; }
         if (fin.t >= fin.end) fin.on = false;
+        else if (fin.tj >= 0) startSun(state, 4, T.finale.sunMega.r, Math.max(1, fin.end - fin.t), T.finale.sunMega.alpha, T.finale.sunMega.fadeOut);
       }
     },
 
@@ -1572,6 +1693,7 @@
         clock += dt;
         refillBuckets(dt);
         runCues(state);
+        runSun(dt);
         runJackpot(state, dt);
         runFinale(state, dt);
         runPops(state, dt);
@@ -1589,11 +1711,12 @@
     draw: function (ctx, state, layer) {
       if (!FTS.View || !ctx) return;
       drawStamp++;
-      if (layer === 'ground') { if (live) drawPass(ctx, GROUND); return; }
+      if (layer === 'ground') { if (sun.on) drawSun(ctx); if (live) drawPass(ctx, GROUND); return; }
       if (layer !== 'air') return;
-      if (live) drawPass(ctx, UNDER);
-      if (state) drawPops(ctx, state);
-      if (live) drawPass(ctx, OVER);
+      if (state && popsOn) drawPops(ctx, state, true);     // discovery: the rays ...
+      if (live) drawPass(ctx, UNDER);                      // ... glows, rings and the burst behind the copy ...
+      if (state && popsOn) drawPops(ctx, state, false);    // ... the big fruit and its pips ...
+      if (live) drawPass(ctx, OVER);                       // ... and everything that flies
     },
 
     /**

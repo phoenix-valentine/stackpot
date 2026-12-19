@@ -67,7 +67,13 @@
     takeGapMax: 12,        // steps: at most this between two fruit hopping into a basket
     coinEdge: 0.2,         // u kept free along the coin mat's edges
     routeMargin: 0.08,     // u: a walker passes a solid's corner this far outside the touching distance
-    moveEps: 0.05          // u/s: slower than this is "standing"
+    moveEps: 0.05,         // u/s: slower than this is "standing"
+    // Guide marker, two refinements of GDD §12 that keep the arrow from jumping during the first trip
+    // (docs/notes/sim.md "Decisions"; set either to false for the literal rule):
+    guideHoldUnload: true, // it stays on the delivery zone while the player is unloading there
+    guideMatOnService: true, // it moves to the coin mat when a customer is being served (coins pop within a second)
+    maxSaveHours: 100      // a save that claims more play time than this is cut to it (the per-second
+                           //   statistics are arrays with one entry per second of game time)
   };
 
   // SCRATCH — rewritten at the start of every step by runBeats(), never read before that.
@@ -387,15 +393,19 @@
   // Saving (CONTRACT B.4 "Saving"; GDD §16 Should)
   // --------------------------------------------------------------------------
   /**
-   * toSave(state) -> { v, balance (mat value added), bought:[25], unlocked:[16], seen:[16],
+   * toSave(state) -> { v, balance (mat value and the price of a pad that is being paid added), bought:[25], unlocked:[16], seen:[16],
    *                    stock:[types], step, coinsEarned, sold:[16], spins, jackpots, pairs }
    * Progress only: no objects, no positions. `pairs` is an addition (so that the outcome
    * counters still add up after a load); a save without it loads as well.
    */
   Sim.toSave = function (state) {
+    // A pad that has taken its price but not yet delivered the upgrade (0.8 s) is saved as "not bought":
+    // its price goes back into the saved balance, so a save at that moment loses nothing.
+    var paying = 0, i;
+    for (i = 0; i < state.pads.length; i++) if (state.pads[i].state === 'paying') paying += state.pads[i].cost;
     return {
       v: Sim.SAVE_VERSION,
-      balance: state.balance + state.matValue,
+      balance: state.balance + state.matValue + paying,
       bought: state.bought.slice(),
       unlocked: state.unlocked.slice(),
       seen: state.seen.slice(),
@@ -416,7 +426,8 @@
     if (!save || typeof save !== 'object' || save.v !== Sim.SAVE_VERSION) return null;
     if (!Array.isArray(save.bought) || save.bought.length !== C.purchases.length) return null;
     var nF = C.fruits.length, i, t;
-    var out = { balance: count(save.balance), bought: [], unlocked: [], seen: [], stock: [], step: count(save.step),
+    var out = { balance: count(save.balance), bought: [], unlocked: [], seen: [], stock: [],
+                step: Math.min(count(save.step), TUNE.maxSaveHours * 3600 * C.sim.hz),
                 coinsEarned: count(save.coinsEarned), sold: [], spins: count(save.spins), jackpots: count(save.jackpots), pairs: count(save.pairs) };
     // purchases: a level counts only when the level before it is bought; Golden Tree only after the other 24
     var lv = [], n = 0;
@@ -515,6 +526,10 @@
     for (i = 0; i <= secs; i++) { St.secCoins.push(0); St.secSold.push(0); St.secMoving.push(0); }
     state.counters[1].open = eff.counters > 1;
     state.guide.lastProgressStep = state.step;
+    // pads: one that has sold a level has been up before; refreshPads() then decides open / sunk / done
+    for (i = 0; i < state.pads.length; i++) {
+      if (state.pads[i].level > 0) { state.pads[i].state = 'applied'; state.pads[i].openedStep = 0; }
+    }
     refreshPads(state);
     for (i = 0; i < state.pads.length; i++) state.pads[i].needStepOff = false;
     guideTarget(state);
@@ -1228,16 +1243,13 @@
         }
         break;
 
+      // 'unload' and 'wait': it has arrived (inside the zone, within reach of its own slot) and stands still
       case 'unload':
-        slot = Lc.stand.deliverySlots[cat.n];
-        haulerWalk(state, cat, slot.x, slot.y);                  // the last few steps onto its own slot
         if (state.stand.stock.length >= eff.storageCap) { setCatState(state, cat, 'wait'); ev.push({ t: 'standFull', who: cat.id }); }
         else if (cat.cd === 0) haulerUnload(state, cat);
         break;
 
       case 'wait':
-        slot = Lc.stand.deliverySlots[cat.n];
-        haulerWalk(state, cat, slot.x, slot.y);
         if (state.stand.stock.length < eff.storageCap) { setCatState(state, cat, 'unload'); if (cat.cd === 0) haulerUnload(state, cat); }
         break;
     }
@@ -1384,7 +1396,7 @@
         }
       } else if (cu.state === 'serve') {
         // fruit hop out of the boxes one by one, oldest first; what arrives meanwhile may top the basket up
-        if (cu.took < eff.basket && stock.length > 0 && step >= cu.nextTakeStep && (step < ctr.serveEndStep || cu.took === 0)) {
+        if (cu.took < eff.basket && stock.length > 0 && step >= cu.nextTakeStep && step < ctr.serveEndStep) {
           var type = stock.shift(), value = C.fruits[type].value, seq = state.stand.seq++;
           cu.basket.push(type); cu.value += value; cu.took++;
           cu.nextTakeStep = step + takeGap(cu.want);
@@ -1392,8 +1404,12 @@
           state.stats.secSold[sec]++;
           ev.push({ t: 'fruitSold', type: type, value: value, id: cu.id, counter: cu.counter, k: cu.took - 1, seq: seq, stock: stock.length });
         }
-        // nobody leaves without fruit: a customer whose fruit was taken by the other counter waits for the next
-        if (step >= ctr.serveEndStep && cu.took > 0) {
+        if (step >= ctr.serveEndStep && cu.took === 0) {
+          // Nobody leaves without fruit. The other counter took the stock before this customer's first
+          // fruit hopped: it is simply first in line again and gets a whole service when fruit arrives.
+          cu.state = 'queue'; cu.want = 0; cu.nextTakeStep = -1;
+          ctr.servingId = -1; ctr.serveEndStep = -1;
+        } else if (step >= ctr.serveEndStep) {
           var coinCount = payOut(state, cu.counter, cu.value);
           T.customersServed++;
           state.stats.secCoins[sec] += cu.value;
@@ -1505,7 +1521,8 @@
    */
   function refreshPads(state) {
     var pads = state.pads, ev = state.events, step = state.step, i, n = 0, last = C.purchases.length - 1;
-    for (i = 0; i < pads.length; i++) pads[i].offer = -1;
+    var offers = [];                               // purchase on offer per pad (-1 none); purchases are rare
+    for (i = 0; i < pads.length; i++) offers.push(-1);
     if (state.flags.firstCoins) {
       var max = state.flags.firstPurchase ? C.padRules.openAtOnce : 1;
       for (i = 0; i < C.purchases.length && n < max; i++) {
@@ -1514,12 +1531,11 @@
         if (state.levels[pu.padIndex] !== pu.level - 1) continue;          // its previous level is not bought yet
         if (i === last && state.boughtCount < last) continue;              // Golden Tree: only after the other 24
         if (!state.flags.firstPurchase && i !== 0) break;
-        pads[pu.padIndex].offer = i; n++;
+        offers[pu.padIndex] = i; n++;
       }
     }
     for (i = 0; i < pads.length; i++) {
-      var pad = pads[i], offer = pad.offer;
-      delete pad.offer;
+      var pad = pads[i], offer = offers[i];
       if (pad.state === 'paying') continue;
       if (offer >= 0) {
         if (pad.state === 'open' && pad.purchase === offer) continue;
@@ -1545,8 +1561,13 @@
     var ground = 0;
     for (i = 0; i < state.fruits.length; i++) if (state.fruits[i].alive && state.fruits[i].state === 'ground') { ground = 1; break; }
     g.pad = -1;
-    if (p.stack.length > 0 && (p.stack.length >= eff.stackCap || !ground)) { g.kind = 'delivery'; g.x = Ls.deliveryPoint.x; g.y = Ls.deliveryPoint.y; return; }
-    if (state.matValue > 0) { g.kind = 'mat'; g.x = Ls.matPoint.x; g.y = Ls.matPoint.y; return; }
+    if (p.stack.length > 0 && (p.stack.length >= eff.stackCap || !ground ||
+                               (TUNE.guideHoldUnload && p.inDelivery && state.stand.stock.length < eff.storageCap))) {
+      g.kind = 'delivery'; g.x = Ls.deliveryPoint.x; g.y = Ls.deliveryPoint.y; return;
+    }
+    if (state.matValue > 0 || (TUNE.guideMatOnService && (state.counters[0].servingId !== -1 || state.counters[1].servingId !== -1))) {
+      g.kind = 'mat'; g.x = Ls.matPoint.x; g.y = Ls.matPoint.y; return;
+    }
     var best = -1;
     for (i = 0; i < state.pads.length; i++) {
       var pad = state.pads[i];

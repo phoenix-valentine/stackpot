@@ -128,7 +128,13 @@
       if (ov.dirty || t - ov.at >= OV_EVERY || ov.state !== state || ov.vw !== V.w || ov.vh !== V.h) buildOverlay(state, t);
       if (!ov.canvas || !ov.w) return;
       var x = 4 + V.safe.left, y = V.h - V.safe.bottom - 4 - ov.h;
+      // The joystick is the one HUD element that can appear anywhere, also in this corner:
+      // while its ring overlaps the read-out, the read-out turns faint and the stick shows through.
+      var J = FTS.Input && FTS.Input.joystick, r = C.input.fullSpeed * 1.4, faint = false;
+      if (J && J.active) faint = J.baseX + r > x && J.baseX - r < x + ov.w && J.baseY + r > y && J.baseY - r < y + ov.h;
+      if (faint) ctx.globalAlpha = 0.25;
       ctx.drawImage(ov.canvas, x, y, ov.w, ov.h);
+      if (faint) ctx.globalAlpha = 1;
     }
   };
 
@@ -246,12 +252,17 @@
       var on = function (name) { var v = q.get(name); return v === '1' || v === 'true' || (v === '' && q.has(name)); };
       if (q.has('seed') && q.get('seed') !== '') {
         var sd = Number(q.get('seed'));
-        if (sd === sd && sd !== Infinity && sd !== -Infinity) { f.seed = sd >>> 0; f.any = true; }
+        if (sd === sd && sd !== Infinity && sd !== -Infinity) f.seed = sd >>> 0;
       }
-      if (q.has('speed')) { var s = Number(q.get('speed')); if (s > 0 && s <= 64) { f.speed = s; f.any = true; } }
-      if (on('bot') || q.get('bot') === 'careless') { f.bot = true; f.careless = q.get('bot') === 'careless'; f.any = true; }
-      if (on('debug')) { f.debug = true; f.any = true; }
-      if (on('demo')) { f.demo = true; f.any = true; }
+      if (q.has('speed')) { var s = Number(q.get('speed')); if (s > 0 && s <= 64) f.speed = s; }
+      if (on('bot') || q.get('bot') === 'careless') { f.bot = true; f.careless = q.get('bot') === 'careless'; }
+      if (on('debug')) f.debug = true;
+      if (on('demo')) f.demo = true;
+      // ANY of the flag names in the address makes the run a debug run (no load, no save), also
+      // with a value that switches nothing on (?debug=0, ?speed=999): whoever typed it is testing,
+      // and a test must never overwrite or load a player's save by accident.
+      var names = ['seed', 'speed', 'bot', 'debug', 'demo'];
+      for (var i = 0; i < names.length; i++) if (q.has(names[i])) f.any = true;
     } catch (e) { /* no URL (tests) */ }
     return f;
   }

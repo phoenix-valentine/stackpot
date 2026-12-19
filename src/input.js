@@ -12,8 +12,8 @@
  *     not take over when the first finger lifts: a thumb resting on the glass must not steer).
  *   - vector: 0 inside CONFIG.input.deadZone px, 1 at CONFIG.input.fullSpeed px, linear
  *     between (so it starts from 0 at the dead-zone edge: no jump). Release stops.
- *   - the base TRAILS the finger once it is dragged past inputTune.leash x fullSpeed, so
- *     turning back never costs more than leash + deadZone px of thumb travel (reason below).
+ *   - the base TRAILS the finger once it is dragged past inputTune.leash x fullSpeed, so the
+ *     thumb is never more than that from the base, however far it has wandered (reason below).
  *   - pointer capture on the canvas for the steering and the HUD pointers. setPointerCapture /
  *     releasePointerCapture each sit in their own try / catch (NotFoundError for a synthetic
  *     pointer id). NOTHING depends on gotpointercapture, lostpointercapture ARRIVING,
@@ -37,7 +37,12 @@
  *   events, Ctrl + wheel (pinch on a trackpad), double click, selectstart, dragstart; the CSS
  *   side (touch-action, overscroll-behavior, user-select) is in shell.html.
  *
- * FTS.Audio.unlock() on every pointerup, touchend, click and keydown (GDD §16 Audio).
+ * FTS.Audio.unlock() on every pointerup, touchend, click and keydown (GDD §16 Audio), and
+ *   additionally on a pointerdown that the browser itself counts as a user gesture
+ *   (navigator.userActivation.isActive): for a mouse the PRESS is the gesture, and a mouse
+ *   player holds the button down while steering, so without it the whole first walk to the
+ *   tree is silent. A finger touching the glass is no gesture: nothing is called then, and
+ *   the release unlocks the sound exactly as the audio module expects.
  * ========================================================================== */
 (function (FTS) {
   'use strict';
@@ -48,12 +53,22 @@
   // ---- feel tunables of this module (CONTRACT A.6: cosmetic tunables live with their module) ----
   var TUNE = C.inputTune = {
     // The joystick base follows the finger once the finger is further than leash x
-    // CONFIG.input.fullSpeed (56 px -> 72.8 px) from it. Without that, a thumb that has
-    // drifted 150 px from the base must travel 150 px back before the player even starts to
-    // turn around. The leash is deliberately LONGER than the full-speed ring: the 17 px in
-    // between let the thumb relax without dropping below full speed and without dragging the
-    // base about. 1 = the base is dragged at the ring itself; a huge number = a fixed base.
-    leash: 1.3
+    // CONFIG.input.fullSpeed from it (56 px x 1.15 = 64.4 px).
+    //
+    // Why it trails at all: with a fixed base a thumb that has drifted 150 px away must come
+    // 150 px back before the player even starts to turn round, and a quarter turn needs a
+    // sweep of 210 px. A phone thumb reaches about 60 px comfortably. With the leash the
+    // costs are fixed, wherever the thumb has wandered:
+    //     slow down        after  leash - fullSpeed          =   8 px back
+    //     stop             after  leash - deadZone           =  56 px back
+    //     full reverse     after  leash + fullSpeed          = 120 px
+    //     quarter turn     after  leash x 1.41               =  91 px
+    // Why not 1.0 (the base dragged at the full-speed ring itself): the 8 px in between let a
+    // thumb at full speed tremble or relax a little without losing speed.
+    // Why not more (it was 1.3 at first): every extra px of leash is paid on each turn, and
+    // turning is what the player does all game long; slack beyond a tremor buys nothing.
+    // A huge number gives a fixed base. Values below 1 are treated as 1.
+    leash: 1.15
   };
 
   var canvas = null;
@@ -197,6 +212,7 @@
     if (e.cancelable) e.preventDefault();
     if (e.button > 0) return;                 // middle / right / back: not a press of ours (synthetic events: 0)
     takeFocus();
+    if (gestureNow()) unlockAudio();          // a mouse press is a user gesture (see the file header)
     var id = e.pointerId;
     // this id is pressing again, so its release was lost: forget the stale press first
     if (id === steerId) endSteer();
@@ -330,6 +346,11 @@
   }
 
   function onWheel(e) { if (e.ctrlKey) stopDefault(e); }      // pinch on a trackpad = Ctrl + wheel = page zoom
+
+  /** True while the browser regards the running event as a user gesture (false when it cannot tell). */
+  function gestureNow() {
+    try { var ua = navigator.userActivation; return !!(ua && ua.isActive); } catch (err) { return false; }
+  }
 
   function unlockAudio() {
     try { FTS.Audio.unlock(); } catch (err) { if (FTS.Debug && FTS.Debug.report) FTS.Debug.report(err, 'Audio.unlock'); }

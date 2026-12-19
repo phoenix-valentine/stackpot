@@ -8,17 +8,20 @@
  * Notes and contact-sheet observations: docs/notes/art-world.md.
  *
  * WHAT LINES UP WITH THE LAYOUT (all read from CONFIG.layout, never typed in)
- *   machine    its three transparent openings are exactly the reel cells
- *              (layout.tree.reels, reelCell); the bulb points layout.tree.lightPos
- *              lie in the middle of a plain channel of the rim
+ *   machine    its three transparent openings are the reel cells (layout.tree.reels,
+ *              reelCell) minus a lip of about 0.015 u, measured on the baked sprite
+ *              (the baked outline is part of the lip); the bulb points
+ *              layout.tree.lightPos lie in the middle of a plain channel of the rim
  *   trunk      dark recess behind layout.tree.reelWindow; a metal boss under the
  *              lever pivot (layout.tree.lever.pivot)
  *   canopy_*   its lower edge stays ABOVE the reel window between the machine's
- *              sides (the reels are drawn before the canopy) and is hidden
- *              behind the machine's top rim; it covers the fruit zone ellipse
+ *              sides (so it can never cover a reel, whichever is drawn first)
+ *              and is hidden behind the machine's top rim; it covers the whole
+ *              fruit zone ellipse and all four blossom points at every stage
  *   lever      hub at the anchor, knob centre lever.length above it
- *   stool      seat top look.attach.stool.seat above the anchor
- *   stand_N    the table surfaces carry the crates of layout.stand.sizes[N]
+ *   stool      centre of the seat's top face look.attach.stool.seat above the anchor
+ *   stand_N    the table tops are placed under the crate feet of layout.stand.sizes[N]
+ *              (read from the config: move a crate row and the table follows)
  *   coin_mat   the woven field is the mat rectangle; spin_spot ring radius is
  *              layout.spinSpot.r; delivery_mark is the delivery zone
  *
@@ -26,7 +29,8 @@
  *   Fills only: the registry bakes the outline (E.1 rule 1). Every volume is a
  *   base colour plus one darker crescent on the lower right (A.shaded). Wood
  *   and cloth are matte; only the lever knob, the bulbs, the gems and gold get
- *   a highlight. Scenery goes through A.scenery and has no outline.
+ *   a highlight. Leaves use the three leaf tones of PAL. Scenery goes through
+ *   A.scenery (bg_tree is faded further) and has no outline.
  *   Draw functions run once per bake, never per frame.
  * ========================================================================== */
 (function (FTS) {
@@ -40,7 +44,7 @@
   var WOOD = PAL.wood, WOOD_D = PAL.woodDark, WOOD_L = PAL.woodLight;
   var HOLLOW = '#4a2f20';            // inside of dark things: recess, crate, door
   var CLOTH_R = PAL.red, CLOTH_W = PAL.cream;
-  var GOLD = PAL.gold, GOLD_D = PAL.goldDark, GOLD_L = PAL.goldLight;
+  var GOLD = PAL.gold, GOLD_D = PAL.goldDark;
   var MACHINE_RED = '#e8434a';
   var BIG = [-0.075, -0.09];         // shade crescent offset of big volumes (trunk, roofs, table tops)
   var MID = [-0.055, -0.065];        // ... of mid-size volumes
@@ -92,12 +96,6 @@
   function rod(g, a, c, b, w, color) {
     g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(c[0], c[1], b[0], b[1]);
     g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round'; g.stroke();
-  }
-  /** Mirror a list of points around x = cx. */
-  function mirror(pts, cx) {
-    var out = [];
-    for (var i = pts.length - 1; i >= 0; i--) out.push([2 * cx - pts[i][0], pts[i][1]]);
-    return out;
   }
   /** Four-point sparkle (bake-time decoration of golden things). */
   function sparkle(g, x, y, r, color) {
@@ -184,12 +182,15 @@
   }, { pad: 0.42, shadow: { rx: 2.1, ry: 0.36, dy: -0.1, alpha: 0.3 } });
 
   // ---- canopy -----------------------------------------------------------------
-  // A fat cloud of leaves. Big and small lobes alternate along a squircle (equal steps of arc
-  // length), each lit from the upper left; a calm flat interior (the fruit grows there) with ONE
-  // raised inner tier that throws a soft scalloped shadow; leaf sprigs in some notches keep the
-  // edge lively. Between the machine's sides the lower edge is held above the reel window.
+  // A fat cloud of leaves in three flat tones. Big and small lobes alternate along a squircle
+  // (equal steps of arc length) and make the lively edge; the whole crown gets ONE dark scalloped
+  // underside (the house crescent, lower right), the sunny edge lobes a light crescent (upper
+  // left), and a few soft puff crescents inside turn it into a heap of leaf clouds while the
+  // interior stays calm: fruit grows there. Leaf sprigs stick out of some notches. Between the
+  // machine's sides the lower edge is held above the reel window, behind the machine's top rim.
+  // Stages differ in size (the manifest boxes), in the number of lobes, sprigs and puffs.
   var LEAVES = { mid: PAL.leaf, dark: PAL.leafDark, light: PAL.leafLight };
-  var GOLDEN = { mid: '#ffc21f', dark: '#e79a12', light: '#ffe98a' };
+  var GOLDEN = { mid: '#ffc526', dark: '#e8880c', light: '#fff4b8', soft: 0.7, deep: 0.5 };
   var LX = -0.6, LY = -0.8;                    // light from the upper left
 
   /** n points on the superellipse |x/a|^p + |y/b|^p = 1 around (cx, cy), equal arc length apart, with outward normals. */
@@ -221,25 +222,15 @@
     }
     return list;
   }
-  /** One lobe: lit ones get a light rim on the upper left, the others the house crescent on the lower right. */
-  function paintLobe(g, l, P, lightCol, darkCol) {
-    var d = l.nx * LX + l.ny * LY;
+  /** The part of the circle (x, y, r) that the circle (x + dx, y + dy, r * k) leaves uncovered: a crescent. */
+  function crescent(g, x, y, r, dx, dy, k, color) {
     g.save();
-    A.circle(g, l.x, l.y, l.r);
-    if (d > 0.25) {
-      g.fillStyle = lightCol; g.fill(); g.clip();
-      A.circle(g, l.x + l.r * 0.24, l.y + l.r * 0.3, l.r * 1.04); g.fillStyle = P.mid; g.fill();
-    } else {
-      var k = 0.16 + 0.22 * Math.max(0, -d);
-      g.fillStyle = darkCol; g.fill(); g.clip();
-      A.circle(g, l.x - l.r * k, l.y - l.r * k * 1.2, l.r * 1.03); g.fillStyle = P.mid; g.fill();
-    }
+    A.circle(g, x, y, r); g.clip();
+    g.beginPath();
+    g.rect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2);
+    g.moveTo(x + dx + r * k, y + dy); g.arc(x + dx, y + dy, r * k, 0, TAU); g.closePath();
+    g.fillStyle = color; g.fill('evenodd');
     g.restore();
-  }
-  function lobeList(list) {
-    var out = [];
-    for (var i = 0; i < list.length; i++) out.push([list[i].x, list[i].y, list[i].r]);
-    return out;
   }
   function drawCanopy(g, w, h, o, P) {
     var R = rng(o.seed), i, l, m = 0.05, cx = w / 2;
@@ -269,47 +260,51 @@
       vol(g, (function (sx, sy, len, ang) { return function (g) { A.leaf(g, sx, sy, len, len * 0.36, ang); }; })(sx, sy, len, ang),
           lit > 0.25 ? P.light : P.mid, [-0.03, -0.035], lit > 0.25 ? P.mid : P.dark);
     }
-    // 2. the lobes: upper ones first so the lower ones overlap them
-    var order = list.slice().sort(function (p, q) { return p.y - q.y; });
-    for (i = 0; i < n; i++) paintLobe(g, order[i], P, P.light, P.dark);
-    // 3. the calm interior, and a band that closes the lower edge behind the machine's top rim
+    // 2. the crown: one silhouette (lobes + interior + a band that closes the lower edge behind
+    //    the machine's top rim) in the dark tone, and the same shape shifted up-left in the mid
+    //    tone: the house crescent, here a fat scalloped underside along the bottom and the right.
     var inner = squircle(cx, cy, a, b, o.p, 72, 0), poly = [];
     for (i = 0; i < inner.length; i++) {
       var q = inner[i], qx = q.x - q.nx * o.r * 0.95, qy = q.y - q.ny * o.r * 0.95;
       poly.push([qx, Math.min(qy, yMid - 0.02)]);
     }
-    A.flat(g, function (g) { A.poly(g, poly); }, P.mid);
-    A.flat(g, rrect(cx - halfM + 0.08, yMid - 0.6, halfM * 2 - 0.16, 0.6, 0.14), P.mid);
-    // 4. the raised inner tier: soft scalloped shadow at its lower right, light scallops at its upper left
-    var tr = o.r * 0.62, tcx = cx - w * 0.035, tcy = cy - h * 0.085;
-    var tier = ringLobes(tcx, tcy, w * 0.33, h * 0.3, 2.3, o.tier, tr, R, 0.5);
-    var under = A.mix(P.mid, P.dark, 0.62), over = A.mix(P.mid, P.light, 0.7);
+    function crown(g) {
+      g.beginPath();
+      for (var k = 0; k < n; k++) { g.moveTo(list[k].x + list[k].r, list[k].y); g.arc(list[k].x, list[k].y, list[k].r, 0, TAU); g.closePath(); }
+      g.moveTo(poly[0][0], poly[0][1]); for (k = 1; k < poly.length; k++) g.lineTo(poly[k][0], poly[k][1]); g.closePath();
+      rr(g, cx - halfM + 0.08, yMid - 0.6, halfM * 2 - 0.16, 0.6, 0.14);
+    }
+    vol(g, crown, P.mid, o.under, P.dark);
+    // 3. the sunny lobes of the edge get a light crescent on their upper left (upper lobes first,
+    //    so a lower lobe lies in front of its neighbour's crescent)
+    var order = list.slice().sort(function (p, q) { return p.y - q.y; });
     g.save();
-    g.translate(0.07, 0.1);
-    A.flat(g, lobes(lobeList(tier)), under);
+    crown(g); g.clip();
+    for (i = 0; i < n; i++) {
+      l = order[i];
+      if (l.nx * LX + l.ny * LY <= 0.2) continue;
+      A.flat(g, circ(l.x, l.y, l.r), P.mid);
+      crescent(g, l.x, l.y, l.r, l.r * 0.22, l.r * 0.29, 1.03, P.light);
+    }
+    // 4. a few puffs inside: the same crescent, softer. They make the crown a heap of leaf clouds
+    //    instead of a flat shape, and stay calm enough for fruit to read on top of them.
+    var soft = A.mix(P.mid, P.light, P.soft || 0.62);
+    for (i = 0; i < o.puffs.length; i++) {
+      var pf = o.puffs[i];
+      crescent(g, cx + pf[0], cy + pf[1], pf[2], pf[2] * 0.14, pf[2] * 0.2, 1.02, soft);
+      // gold only: every puff also gets a deeper lower-right edge, like a heap of nuggets
+      if (P.deep) crescent(g, cx + pf[0], cy + pf[1], pf[2], -pf[2] * 0.12, -pf[2] * 0.17, 1.02, A.mix(P.mid, P.dark, P.deep));
+    }
     g.restore();
-    for (i = 0; i < tier.length; i++) {
-      l = tier[i];
-      if (l.nx * LX + l.ny * LY > 0.25) paintLobe(g, l, P, over, under);
-      else A.flat(g, circ(l.x, l.y, l.r), P.mid);
-    }
-    var tin = squircle(tcx, tcy, w * 0.33 - tr * 0.9, h * 0.3 - tr * 0.9, 2.3, 40, 0), tp = [];
-    for (i = 0; i < tin.length; i++) tp.push([tin[i].x, tin[i].y]);
-    A.flat(g, function (g) { A.poly(g, tp); }, P.mid);
-    // 5. two or three chunky leaf-clump scallops inside the tier
-    var mk = squircle(tcx + 0.05, tcy + 0.02, w * 0.17, h * 0.1, 2, o.marks, 0.3);
-    for (i = 0; i < mk.length; i++) {
-      var s = mk[i], ww = 0.17 + 0.05 * R();
-      A.curve(g, [s.x - ww, s.y - 0.03], [s.x + 0.02, s.y + 0.13], [s.x + ww, s.y - 0.04], A.mix(P.mid, P.dark, 0.55), 0.06);
-    }
     return list;
   }
 
+  // under: offset of the dark underside. puffs: [x, y, r] in u from the crown's centre.
   var CANOPY = [
-    { n: 14, r: 0.50, p: 2.2, seed: 11, tier: 8, marks: 3, sprigs: 0.4 },
-    { n: 16, r: 0.53, p: 2.5, seed: 23, tier: 10, marks: 4, sprigs: 0.55 },
-    { n: 18, r: 0.56, p: 2.8, seed: 37, tier: 10, marks: 5, sprigs: 0.7 },
-    { n: 20, r: 0.58, p: 3.0, seed: 53, tier: 12, marks: 5, sprigs: 0.8 }
+    { n: 14, r: 0.50, p: 2.2, seed: 11, sprigs: 0.4,  under: [-0.10, -0.15], puffs: [[-1.2, -0.08, 0.56], [0.1, -0.1, 0.6], [1.25, 0.0, 0.5], [-0.45, 0.5, 0.46]] },
+    { n: 16, r: 0.53, p: 2.5, seed: 23, sprigs: 0.55, under: [-0.11, -0.16], puffs: [[-1.45, -0.08, 0.58], [-0.05, -0.1, 0.64], [1.35, -0.05, 0.58], [-0.7, 0.5, 0.48], [1.9, 0.45, 0.42]] },
+    { n: 18, r: 0.56, p: 2.8, seed: 37, sprigs: 0.7,  under: [-0.12, -0.17], puffs: [[-1.8, -0.1, 0.6], [-0.5, -0.12, 0.66], [0.9, -0.1, 0.62], [2.1, 0.0, 0.5], [-1.1, 0.52, 0.5], [0.35, 0.42, 0.46]] },
+    { n: 20, r: 0.58, p: 3.0, seed: 53, sprigs: 0.8,  under: [-0.13, -0.18], puffs: [[-2.05, -0.1, 0.62], [-0.7, -0.14, 0.68], [0.75, -0.12, 0.66], [2.1, -0.02, 0.56], [-1.3, 0.52, 0.52], [0.2, 0.42, 0.48], [1.6, 0.52, 0.46]] }
   ];
   SP.register('canopy_0', function (g, v, def) { drawCanopy(g, def.w, def.h, CANOPY[0], LEAVES); }, { pad: 0.1 });
   SP.register('canopy_1', function (g, v, def) { drawCanopy(g, def.w, def.h, CANOPY[1], LEAVES); }, { pad: 0.1 });
@@ -320,10 +315,11 @@
     for (var i = 0; i < list.length; i += 2) {
       var l = list[i], d = l.nx * LX + l.ny * LY;
       if (d < 0.1) continue;
-      sparkle(g, l.x + l.nx * l.r * 0.3 + (R() - 0.5) * 0.2, l.y + l.ny * l.r * 0.3 + 0.06, 0.13 + 0.05 * R());
+      sparkle(g, l.x + l.nx * l.r * 0.3 + (R() - 0.5) * 0.2, l.y + l.ny * l.r * 0.3 + 0.06, 0.14 + 0.06 * R());
     }
-    sparkle(g, def.w * 0.64, def.h * 0.27, 0.11);
-    sparkle(g, def.w * 0.85, def.h * 0.5, 0.1);
+    sparkle(g, def.w * 0.64, def.h * 0.27, 0.13);
+    sparkle(g, def.w * 0.85, def.h * 0.5, 0.12);
+    sparkle(g, def.w * 0.3, def.h * 0.62, 0.1);
   }, { pad: 0.1, glow: { color: '#ffe680', r: 0.22, strength: 2 } });
 
   // ---- blossom ------------------------------------------------------------------
@@ -361,71 +357,92 @@
   // THE SLOT MACHINE
   // ===========================================================================
 
-  /** The three reel openings in machine-box coordinates: [x, y, w, h]. */
+  /**
+   * The three reel openings of the ART in machine-box coordinates: [x, y, w, h].
+   * The baked outline (ST.outlineW) grows INTO every opening, so the art's hole is the reel cell
+   * enlarged by OPEN_GROW on each side: what stays open in the finished sprite is the cell minus a
+   * lip of about 0.015 u (measured on the baked sprite). The lip hides a half-pixel misfit
+   * between reel and frame; the rarity pips at the cell's bottom edge (they end 0.028 u above
+   * it) stay clear.
+   */
+  var OPEN_GROW = ST.outlineW - 0.005;
   function reelCells(def) {
-    var out = [];
+    var out = [], gr = OPEN_GROW;
     for (var i = 0; i < T.reels.length; i++) {
-      out.push([T.reels[i].x - T.machine.x + def.w / 2 - T.reelCell.w / 2,
-                T.reels[i].y - T.machine.y + def.h / 2 - T.reelCell.h / 2, T.reelCell.w, T.reelCell.h]);
+      out.push([T.reels[i].x - T.machine.x + def.w / 2 - T.reelCell.w / 2 - gr,
+                T.reels[i].y - T.machine.y + def.h / 2 - T.reelCell.h / 2 - gr, T.reelCell.w + 2 * gr, T.reelCell.h + 2 * gr]);
     }
     return out;
   }
   // Frame = outer trim band (a little outside the box: pad) + the bulb channel (the rim of the
-  // box: the bulb points lie on its centre line) + two dividers. Each level adds polish and gold:
-  //   l0 painted wood   l1 enamel + brass   l2 + crest with a gem, shine   l3 + side scrolls, base plaque
+  // box: the bulb points lie on its centre line; only a few highlight streaks BETWEEN the bulbs
+  // are drawn on it) + two slim dividers.
+  // Each Oiled Reels level adds polish, gold and a bigger crest, so the SILHOUETTE changes too:
+  //   l0 painted wood, no crest          l1 red enamel, brass trim, a plain brass bump
+  //   l2 gold trim, crest with a gem     l3 gold, crown crest with three gems, side scrolls, base plaque
   var MACHINE = {
-    l0: { trim: '#9a6238', chan: '#c9553f', div: '#9a6238' },
-    l1: { trim: '#eab640', chan: MACHINE_RED, div: '#eab640' },
-    l2: { trim: GOLD, chan: MACHINE_RED, div: GOLD },
-    l3: { trim: GOLD, chan: '#f2353f', div: GOLD }
+    l0: { trim: '#d9a15f', trimD: '#b07a42', chan: '#d6543a', div: '#d9a15f' },
+    l1: { trim: '#e8b23c', trimD: '#b9801c', chan: MACHINE_RED, div: '#e8b23c' },
+    l2: { trim: GOLD, trimD: GOLD_D, chan: '#ee3a44', div: GOLD },
+    l3: { trim: '#ffd23e', trimD: GOLD_D, chan: '#f5303c', div: '#ffd23e' }
   };
+  var GEM_R = '#ff4d6d', GEM_B = '#3aa0f0', GEM_G = '#43c463';
+  function gem(g, x, y, r, col) {
+    vol(g, circ(x, y, r), col, [-r * 0.3, -r * 0.3]);
+    A.shine(g, x - r * 0.32, y - r * 0.36, r * 0.34, r * 0.24, -0.6, 0.75);
+  }
   SP.register('machine', function (g, variant, def) {
     var lvl = { l0: 0, l1: 1, l2: 2, l3: 3 }[variant] || 0, P = MACHINE['l' + lvl];
-    var w = def.w, h = def.h, e = 0.055, cells = reelCells(def), i;
+    var w = def.w, h = def.h, e = 0.06, cells = reelCells(def), i, cx = w / 2;
     var gy = cells[0][1], gh = cells[0][3];
-    function holes(g) { for (var k = 0; k < cells.length; k++) rr(g, cells[k][0], cells[k][1], cells[k][2], cells[k][3], 0.1, true); }
-    var gem = '#ff4d6d';
-    // ornaments behind the frame
-    // (clipped to the outside of the box, so nothing of them can show through an opening)
+    function holes(g) { for (var k = 0; k < cells.length; k++) rr(g, cells[k][0], cells[k][1], cells[k][2], cells[k][3], 0.12, true); }
+    // ---- ornaments behind the frame (clipped to the OUTSIDE of the box: nothing of them can
+    //      ever show through an opening) ----
     g.save();
     g.beginPath(); g.rect(-1, -1, w + 2, 1.02); g.rect(-1, h - 0.02, w + 2, 1); g.rect(-1, -1, 1.02, h + 2); g.rect(w - 0.02, -1, 1, h + 2); g.clip();
     if (lvl >= 3) {
-      vol(g, ell(-0.03, h / 2, 0.17, 0.3), GOLD, MID, GOLD_D);
-      vol(g, ell(w + 0.03, h / 2 - 0.12, 0.17, 0.26), GOLD, MID, GOLD_D);
-      vol(g, ell(w / 2, h + 0.03, 0.5, 0.16), GOLD, MID, GOLD_D);
+      // side scrolls and the base plaque
+      vol(g, ell(-0.04, h / 2, 0.18, 0.32), P.trim, MID, P.trimD);
+      vol(g, ell(w + 0.04, h / 2 - 0.14, 0.18, 0.27), P.trim, MID, P.trimD);
+      vol(g, ell(cx, h + 0.03, 0.56, 0.17), P.trim, MID, P.trimD);
     }
-    if (lvl >= 2) {
-      var cr = lvl >= 3 ? 0.62 : 0.5;
-      vol(g, ell(w / 2, 0.0, cr, lvl >= 3 ? 0.25 : 0.21), GOLD, MID, GOLD_D);
+    if (lvl === 1) vol(g, ell(cx, 0.01, 0.34, 0.15), P.trim, MID, P.trimD);
+    if (lvl === 2) vol(g, ell(cx, 0.0, 0.52, 0.23), P.trim, MID, P.trimD);
+    if (lvl >= 3) {
+      // crown crest: a wide base and three bumps
+      vol(g, lobes([[cx - 0.46, -0.02, 0.2], [cx + 0.46, -0.02, 0.2], [cx, -0.06, 0.27]]), P.trim, MID, P.trimD);
+      vol(g, ell(cx, 0.02, 0.74, 0.16), P.trim, MID, P.trimD);
     }
     g.restore();
-    // outer trim
-    vol(g, function (g) { g.beginPath(); rr(g, -e, -e, w + 2 * e, h + 2 * e, 0.21); holes(g); }, P.trim, [-0.035, -0.04],
-        lvl === 0 ? WOOD_D : GOLD_D);
-    // the bulb channel
-    vol(g, function (g) { g.beginPath(); rr(g, 0.012, 0.012, w - 0.024, h - 0.024, 0.16); holes(g); }, P.chan, [-0.03, -0.035]);
-    // dividers between the reels
+    // ---- the frame ----
+    vol(g, function (g) { g.beginPath(); rr(g, -e, -e, w + 2 * e, h + 2 * e, 0.24); holes(g); }, P.trim, [-0.035, -0.04], P.trimD);
+    vol(g, function (g) { g.beginPath(); rr(g, 0.014, 0.014, w - 0.028, h - 0.028, 0.18); holes(g); }, P.chan, [-0.03, -0.035]);
+    // slim dividers between the reels
     for (i = 0; i < cells.length - 1; i++) {
       var x0 = cells[i][0] + cells[i][2], x1 = cells[i + 1][0];
-      A.flat(g, rrect(x0 - 0.012, gy + 0.03, x1 - x0 + 0.024, gh - 0.06, 0.03), P.div);
+      A.flat(g, rrect(x0 - 0.004, gy + 0.05, x1 - x0 + 0.008, gh - 0.1, 0.02), P.div);
     }
-    // polish
+    // ---- polish: highlight streaks on the enamel between the bulbs, gems on the ornaments ----
+    var by = T.lightInset;                       // the bulb line
     if (lvl >= 1) {
-      A.shine(g, 0.44, 0.065, 0.17, 0.022, 0, 0.6);
-      A.shine(g, 0.068, 0.3, 0.022, 0.09, 0, 0.6);
+      A.shine(g, 0.435, by - 0.012, 0.17, 0.02, 0, 0.6);
+      A.shine(g, by - 0.012, 0.27, 0.02, 0.085, 0, 0.6);
     }
     if (lvl >= 2) {
-      A.shine(g, 1.16, 0.065, 0.13, 0.022, 0, 0.5);
-      vol(g, circ(w / 2, -0.115, 0.07), gem, [-0.02, -0.02]);
-      A.shine(g, w / 2 - 0.025, -0.14, 0.022, 0.016, -0.6, 0.7);
+      A.shine(g, 1.145, by - 0.012, 0.15, 0.02, 0, 0.55);
+      A.shine(g, by - 0.012, 0.65, 0.02, 0.07, 0, 0.5);
+      gem(g, cx, -0.125, 0.075, GEM_R);
     }
     if (lvl >= 3) {
-      A.shine(g, 1.86, 0.065, 0.13, 0.022, 0, 0.5);
-      A.shine(g, 0.068, 0.66, 0.022, 0.07, 0, 0.5);
-      vol(g, circ(w / 2, h + 0.1, 0.06), gem, [-0.02, -0.02]);
-      A.shine(g, w / 2 - 0.3, -0.12, 0.07, 0.025, -0.3, 0.6);
+      A.shine(g, 1.855, by - 0.012, 0.15, 0.02, 0, 0.55);
+      A.shine(g, 2.5, by - 0.012, 0.1, 0.02, 0, 0.45);
+      gem(g, cx - 0.47, -0.1, 0.06, GEM_B);
+      gem(g, cx + 0.47, -0.1, 0.06, GEM_G);
+      gem(g, cx, h + 0.105, 0.06, GEM_R);
+      A.shine(g, cx - 0.18, -0.2, 0.06, 0.022, -0.5, 0.6);
+      A.shine(g, -0.1, h / 2 - 0.14, 0.03, 0.1, 0.1, 0.55);
     }
-  }, { pad: 0.3 });
+  }, { pad: 0.44 });
 
   // ---- lever --------------------------------------------------------------------
   SP.register('lever', function (g, variant, def) {
@@ -436,22 +453,24 @@
     vol(g, circ(cx, py, 0.115), GOLD, [-0.03, -0.035], GOLD_D);
     A.flat(g, circ(cx, py, 0.045), A.shade(GOLD_D, 0.3));
     // knob: the big red ball the eye follows
-    vol(g, circ(cx, ky, 0.175), '#f0323c', [-0.045, -0.055]);
-    A.shine(g, cx - 0.065, ky - 0.075, 0.055, 0.038, -0.6, 0.6);
+    vol(g, circ(cx, ky, 0.195), '#f0323c', [-0.05, -0.06]);
+    A.shine(g, cx - 0.072, ky - 0.085, 0.06, 0.042, -0.6, 0.6);
   }, { pad: 0.08 });
 
   // ---- machine lights ---------------------------------------------------------------
   SP.register('machine_light', function (g, variant, def) {
     var c = def.w / 2;
     if (variant === 'on') {
-      A.soft(g, c, c, 0.2, 0.2, '#ffe36e', 0.85);
-      A.flat(g, circ(c, c, 0.068), '#a8600c');
-      A.flat(g, circ(c, c, 0.053), '#ffe14a');
-      A.flat(g, circ(c - 0.008, c - 0.01, 0.032), '#fffbe0');
+      // lit: a warm halo, a bright bulb, a white heart
+      A.soft(g, c, c, 0.22, 0.22, '#ffe45c', 0.95);
+      A.flat(g, circ(c, c, 0.07), '#b8690c');
+      A.flat(g, circ(c, c, 0.056), '#fff09a');
+      A.flat(g, circ(c - 0.006, c - 0.008, 0.034), '#ffffff');
     } else {
-      A.flat(g, circ(c, c, 0.066), '#5a3423');
-      A.flat(g, circ(c, c, 0.049), '#e0b06a');
-      A.flat(g, circ(c - 0.012, c - 0.014, 0.022), '#f3d9a4');
+      // dark: an amber glass bead in a brown socket
+      A.flat(g, circ(c, c, 0.064), '#5a3423');
+      A.flat(g, circ(c, c, 0.047), '#c98a42');
+      A.flat(g, circ(c - 0.012, c - 0.014, 0.02), '#ecc48a');
     }
   }, { pad: 0.12 });
 
@@ -479,13 +498,15 @@
 
   // ---- stool ------------------------------------------------------------------------
   SP.register('stool', function (g, variant, def) {
-    var cx = def.w / 2, top = def.h - C.look.attach.stool.seat;     // y of the seat top
+    // The seat's top face is an ellipse seen from above; its CENTRE is exactly look.attach.stool.seat
+    // above the anchor (that is where the renderer puts the sitting cat's feet).
+    var cx = def.w / 2, top = def.h - C.look.attach.stool.seat - 0.045;
     // legs (the back one first)
     vol(g, poly([[cx - 0.04, top + 0.12], [cx + 0.04, top + 0.12], [cx + 0.045, def.h - 0.06], [cx - 0.045, def.h - 0.06]]), WOOD_D, [-0.02, 0]);
     vol(g, poly([[cx - 0.2, top + 0.1], [cx - 0.1, top + 0.1], [cx - 0.16, def.h], [cx - 0.26, def.h]]), WOOD, [-0.025, 0]);
     vol(g, poly([[cx + 0.1, top + 0.1], [cx + 0.2, top + 0.1], [cx + 0.26, def.h], [cx + 0.16, def.h]]), WOOD, [-0.025, 0]);
     A.flat(g, rrect(cx - 0.19, top + 0.28, 0.38, 0.055, 0.02), WOOD_D);
-    // seat: side then top face (its middle is the seat top the cat sits on)
+    // seat: side, then the top face
     A.flat(g, rrect(cx - 0.28, top + 0.02, 0.56, 0.15, 0.07), WOOD);
     vol(g, ell(cx, top + 0.045, 0.28, 0.075), WOOD_L, [-0.03, -0.02], WOOD);
   }, { shadow: { rx: 0.3, ry: 0.09, dy: -0.02, alpha: 0.3 } });
@@ -494,122 +515,142 @@
   // THE FRUIT STAND
   // ===========================================================================
 
-  /** Scalloped striped cloth along a table edge: x0..x1, from yTop down to yLow, scallop depth d. */
-  function valance(g, x0, x1, yTop, yLow, d) {
-    var n = Math.max(4, Math.round((x1 - x0) / 0.3)), i, sw = (x1 - x0) / n;
-    if (n % 2 === 0) n += 1, sw = (x1 - x0) / n;
+  // A low market table seen from the road side: a cloth-covered top (seen from above; the crates
+  // stand on it), a red-and-cream striped skirt down its front, two posts at the back corners.
+  // No roof: the carriers unload right behind it and must stay visible. Wider per size, flags on
+  // the posts from size 1, two tiers at size 2.
+  var TABLE = '#fbe6bd', TABLE_D = '#e4c896';
+  var CRATE = '#cf9058', CRATE_D = '#a86a3c';
+  var CRATE_FOOT = 0.25;              // u: the crate's bottom edge below its centre (crate box 0.8 x 0.55)
+
+  /** Striped cloth hanging from yTop to yLow with a scalloped hem of depth d; stripes about sw wide, each with a soft fold. */
+  function skirt(g, x0, x1, yTop, yLow, d, sw) {
+    var n = Math.max(3, Math.round((x1 - x0) / sw)), i;
+    if (n % 2 === 0) n += 1;
+    sw = (x1 - x0) / n;
     for (i = 0; i < n; i++) {
-      var xa = x0 + i * sw, col = i % 2 ? CLOTH_W : CLOTH_R;
-      g.beginPath();
-      g.moveTo(xa - 0.005, yTop); g.lineTo(xa + sw + 0.005, yTop); g.lineTo(xa + sw + 0.005, yLow);
-      g.quadraticCurveTo(xa + sw / 2, yLow + d * 2, xa - 0.005, yLow);
-      g.closePath();
-      g.fillStyle = col; g.fill();
+      var col = i % 2 ? CLOTH_W : CLOTH_R;
+      vol(g, (function (xa, xb) { return function (g) {
+        g.beginPath();
+        g.moveTo(xa, yTop); g.lineTo(xb, yTop); g.lineTo(xb, yLow);
+        g.quadraticCurveTo((xa + xb) / 2, yLow + d * 2, xa, yLow);
+        g.closePath();
+      }; })(x0 + i * sw - (i ? 0.006 : 0), x0 + (i + 1) * sw), col, [-0.03, -0.035], A.shade(col, i % 2 ? 0.14 : 0.2));
     }
-    // one soft fold shadow under the table edge
-    g.fillStyle = A.alpha('#2a1a2e', 0.14);
-    g.fillRect(x0, yTop, x1 - x0, 0.045);
+    // the table edge throws one soft shadow on the cloth
+    g.fillStyle = A.alpha('#2a1a2e', 0.16);
+    g.fillRect(x0, yTop, x1 - x0, 0.05);
   }
-  /** Corner post with a round finial. */
-  function post(g, x, yTop, yBot) {
+  /** Back corner post with a ball finial; flag = -1 / 1 adds a pennant flying to that side. */
+  function post(g, x, yTop, yBot, flag, flagCol) {
+    if (flag) {
+      vol(g, poly([[x, yTop + 0.07], [x + flag * 0.36, yTop + 0.17], [x, yTop + 0.29]]), flagCol, [-0.02, -0.03]);
+    }
     vol(g, rrect(x - 0.055, yTop, 0.11, yBot - yTop, 0.03), WOOD, [-0.025, 0], WOOD_D);
-    vol(g, circ(x, yTop, 0.095), PAL.yellow, [-0.025, -0.03], GOLD_D);
+    vol(g, circ(x, yTop, 0.1), PAL.yellow, [-0.025, -0.03], GOLD_D);
   }
-  /** One table tier: top surface (seen from above) with plank seams. */
+  /** One table tier seen from above: the cloth-covered top and its wooden front edge. */
   function tableTop(g, x0, x1, y0, y1) {
-    vol(g, rrect(x0, y0, x1 - x0, y1 - y0, 0.07), WOOD_L, [-0.05, -0.045], WOOD);
-    var n = Math.round((y1 - y0) / 0.2);
-    for (var i = 1; i < n; i++) {
-      var y = y0 + (y1 - y0) * i / n;
-      A.line(g, [[x0 + 0.1, y], [x1 - 0.1, y]], A.alpha(WOOD_D, 0.45), 0.03);
+    vol(g, rrect(x0, y0, x1 - x0, y1 - y0 + 0.06, 0.09), TABLE, [-0.05, -0.05], TABLE_D);
+    vol(g, rrect(x0, y1 - 0.02, x1 - x0, 0.085, 0.04), WOOD_L, [-0.04, -0.03], WOOD);
+  }
+  function legs(g, x0, x1, y0, y1) {
+    var n = (x1 - x0) > 3.6 ? 3 : 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + 0.22 + (x1 - x0 - 0.44) * i / (n - 1);
+      A.flat(g, rrect(x - 0.07, y0, 0.14, y1 - y0, 0.03), WOOD_D);
     }
   }
-  /** Plank front down to the ground. */
-  function plankFront(g, x0, x1, y0, y1) {
-    vol(g, rrect(x0, y0, x1 - x0, y1 - y0, 0.05), WOOD, [-0.05, -0.04], WOOD_D);
-    var n = Math.round((x1 - x0) / 0.62);
-    for (var i = 1; i < n; i++) {
-      var x = x0 + (x1 - x0) * i / n;
-      A.line(g, [[x, y0 + 0.2], [x, y1 - 0.05]], ST.line, 0.03);
+  /**
+   * size 0, 1: one tier.  size 2: two tiers (the upper one behind).  The crates of
+   * layout.stand.sizes[size] stand on the tops: their bottom edge is CRATE_FOOT below their centre.
+   */
+  function drawStand(g, w, h, size) {
+    var Z = S.sizes[size], rows = [], i, y;
+    for (i = 0; i < Z.crates.length; i++) { y = h + Z.crates[i].dy + CRATE_FOOT; if (rows.indexOf(y) < 0) rows.push(y); }
+    rows.sort(function (a, b) { return a - b; });                 // y of the crate feet per tier, back tier first
+    var front = rows[rows.length - 1];                             // the front tier's crate feet
+    var edge = front + 0.045;                                      // front edge of the table top
+    var hem = h - 0.07;
+    post(g, 0.14, 0.12, rows[0] - 0.3, size >= 1 ? -1 : 0, size >= 2 ? PAL.yellow : CLOTH_R);
+    post(g, w - 0.14, 0.12, rows[0] - 0.3, size >= 1 ? 1 : 0, size >= 2 ? PAL.yellow : CLOTH_R);
+    legs(g, 0.05, w - 0.05, hem - 0.05, h);
+    if (rows.length > 1) {
+      // the upper tier with its own short striped riser
+      tableTop(g, 0.08, w - 0.08, rows[0] - 0.52, rows[0] + 0.04);
+      skirt(g, 0.1, w - 0.1, rows[0] + 0.1, rows[0] + 0.2, 0.03, 0.3);
     }
+    tableTop(g, 0.02, w - 0.02, front - (rows.length > 1 ? 0.46 : 0.52), edge);
+    skirt(g, 0.05, w - 0.05, edge + 0.05, hem - 0.035, 0.035, 0.3);
   }
-  function drawStand(g, w, h, tiers) {
-    // y of the lowest crate row's bottom edge decides the front edge of the table
-    if (tiers === 1) {
-      post(g, 0.13, 0.14, 0.7); post(g, w - 0.13, 0.14, 0.7);
-      plankFront(g, 0.07, w - 0.07, 1.0, h);
-      tableTop(g, 0.02, w - 0.02, 0.5, 1.1);
-      valance(g, 0.02, w - 0.02, 1.07, 1.25, 0.05);
-    } else {
-      post(g, 0.13, 0.12, 0.6); post(g, w - 0.13, 0.12, 0.6);
-      plankFront(g, 0.07, w - 0.07, 1.4, h);
-      // upper tier, its riser, then the lower tier in front of it
-      tableTop(g, 0.06, w - 0.06, 0.4, 0.98);
-      A.flat(g, rrect(0.06, 0.93, w - 0.12, 0.14, 0.03), WOOD_D);
-      tableTop(g, 0.02, w - 0.02, 1.0, 1.54);
-      valance(g, 0.02, w - 0.02, 1.51, 1.67, 0.045);
-    }
-  }
-  SP.register('stand_0', function (g, v, def) { drawStand(g, def.w, def.h, 1); },
+  SP.register('stand_0', function (g, v, def) { drawStand(g, def.w, def.h, 0); },
     { shadow: { rx: S.sizes[0].w / 2, ry: 0.2, dy: -0.06, alpha: 0.3 } });
   SP.register('stand_1', function (g, v, def) { drawStand(g, def.w, def.h, 1); },
-    { shadow: { rx: S.sizes[1].w / 2, ry: 0.2, dy: -0.06, alpha: 0.3 } });
+    { pad: 0.3, shadow: { rx: S.sizes[1].w / 2, ry: 0.2, dy: -0.06, alpha: 0.3 } });
   SP.register('stand_2', function (g, v, def) { drawStand(g, def.w, def.h, 2); },
-    { shadow: { rx: S.sizes[2].w / 2, ry: 0.2, dy: -0.06, alpha: 0.3 } });
+    { pad: 0.3, shadow: { rx: S.sizes[2].w / 2, ry: 0.2, dy: -0.06, alpha: 0.3 } });
 
   // ---- crate: back part (under the fruit) and front lip (over the fruit) --------------
-  var CRATE = '#cf9058', CRATE_D = '#a86a3c';
+  // A shallow display crate tipped toward the buyer: high back wall, low front lip, so the fruit
+  // the renderer heaps into it (centres from 0.07 u below to 0.18 u above the crate's centre)
+  // shows more than its top half.
   function crateFront(g, w, h) {
-    vol(g, rrect(0.03, h * 0.5, w - 0.06, h * 0.46, 0.04), CRATE, [-0.03, -0.03], CRATE_D);
-    A.line(g, [[0.1, h * 0.73], [w - 0.1, h * 0.73]], ST.line, 0.03);
-    // corner battens
-    A.flat(g, rrect(0.03, h * 0.5, 0.09, h * 0.46, 0.03), CRATE_D);
-    A.flat(g, rrect(w - 0.12, h * 0.5, 0.09, h * 0.46, 0.03), CRATE_D);
+    var y0 = h * 0.5 + CRATE_FOOT - 0.17;
+    vol(g, rrect(0.03, y0, w - 0.06, 0.17, 0.04), CRATE, [-0.03, -0.03], CRATE_D);
+    A.flat(g, rrect(0.03, y0, 0.085, 0.17, 0.03), CRATE_D);
+    A.flat(g, rrect(w - 0.115, y0, 0.085, 0.17, 0.03), CRATE_D);
   }
   SP.register('crate_back', function (g, variant, def) {
-    var w = def.w, h = def.h;
-    // outer box, the dark inside, the lit inner face of the back wall
-    A.flat(g, rrect(0.03, 0.05, w - 0.06, h - 0.09, 0.05), CRATE_D);
-    A.flat(g, rrect(0.09, 0.1, w - 0.18, h * 0.6, 0.03), HOLLOW);
-    A.flat(g, rrect(0.09, 0.1, w - 0.18, 0.1, 0.03), '#7a4e30');
+    var w = def.w, h = def.h, foot = h * 0.5 + CRATE_FOOT;
+    // the box, the lit inner face of the back wall, the dark floor
+    A.flat(g, rrect(0.03, 0.05, w - 0.06, foot - 0.05, 0.06), CRATE_D);
+    A.flat(g, rrect(0.09, 0.1, w - 0.18, 0.12, 0.03), '#c08350');
+    A.flat(g, rrect(0.09, 0.2, w - 0.18, foot - 0.3, 0.03), HOLLOW);
     crateFront(g, w, h);
   });
   SP.register('crate_front', function (g, variant, def) { crateFront(g, def.w, def.h); });
 
   // ---- till ---------------------------------------------------------------------------
-  // A chunky cash register: teal body with three keys and a price flag, the coin drawer open.
-  var TILL = PAL.teal;
+  // A chunky old cash register seen from the front: teal body with an arched top, a price
+  // flag, round keys, a crank on the side, and the coin drawer pulled open.
+  var TILL = PAL.teal, TILL_D = A.shade(PAL.teal, 0.3);
   function drawTill(g, w, h) {
-    // open drawer: tray with coins, then its front lip
-    A.flat(g, rrect(0.04, h - 0.25, w - 0.08, 0.23, 0.04), A.shade(TILL, 0.45));
-    A.flat(g, rrect(0.08, h - 0.22, w - 0.16, 0.12, 0.03), HOLLOW);
-    SP.paint(g, 'coin', 0.2, h - 0.15, 0.36);
-    SP.paint(g, 'coin', 0.35, h - 0.16, 0.36);
-    SP.paint(g, 'coin', 0.5, h - 0.15, 0.36);
-    vol(g, rrect(0.04, h - 0.12, w - 0.08, 0.1, 0.04), A.shade(TILL, 0.25), [-0.02, -0.02]);
-    // price flag
-    A.flat(g, rrect(0.44, 0.07, 0.07, 0.14, 0.02), PAL.metalDark);
-    vol(g, rrect(0.36, 0.02, 0.24, 0.13, 0.035), PAL.cream, [-0.02, -0.02]);
+    var cx = w / 2;
+    // price flag on its stalk
+    A.flat(g, rrect(cx + 0.03, 0.08, 0.06, 0.14, 0.02), PAL.metalDark);
+    vol(g, rrect(cx - 0.07, 0.005, 0.26, 0.12, 0.04), PAL.cream, [-0.02, -0.02], '#ecd9ae');
+    // crank
+    rod(g, [w - 0.13, 0.36], [w - 0.06, 0.34], [w - 0.055, 0.25], 0.045, PAL.metalDark);
+    vol(g, circ(w - 0.055, 0.22, 0.055), GOLD, [-0.015, -0.02], GOLD_D);
     // body
-    vol(g, blob([[0.12, h - 0.22], [0.11, 0.33], [0.2, 0.17], [0.5, 0.17], [0.59, 0.33], [0.58, h - 0.22], [0.35, h - 0.2]], 0.35), TILL, [-0.04, -0.045]);
-    // keys
-    A.flat(g, circ(0.24, 0.3, 0.04), PAL.cream);
-    A.flat(g, circ(0.35, 0.3, 0.04), PAL.cream);
-    A.flat(g, circ(0.46, 0.3, 0.04), PAL.yellow);
+    vol(g, blob([[0.13, h - 0.2], [0.12, 0.34], [0.2, 0.19], [cx, 0.15], [w - 0.2, 0.19], [w - 0.12, 0.34], [w - 0.13, h - 0.2], [cx, h - 0.18]], 0.4), TILL, [-0.04, -0.045]);
+    // keys: two rows of three
+    var ky = [0.28, 0.37], kx = [cx - 0.11, cx, cx + 0.11];
+    for (var r = 0; r < 2; r++) for (var k = 0; k < 3; k++) A.flat(g, circ(kx[k], ky[r], 0.036), (r === 1 && k === 2) ? PAL.red : PAL.cream);
+    // the open drawer: tray, coins, front lip
+    A.flat(g, rrect(0.04, h - 0.24, w - 0.08, 0.22, 0.05), TILL_D);
+    A.flat(g, rrect(0.09, h - 0.21, w - 0.18, 0.12, 0.03), HOLLOW);
+    SP.paint(g, 'coin', cx - 0.17, h - 0.145, 0.42);
+    SP.paint(g, 'coin', cx - 0.02, h - 0.155, 0.42);
+    SP.paint(g, 'coin', cx + 0.14, h - 0.145, 0.42);
+    vol(g, rrect(0.04, h - 0.11, w - 0.08, 0.09, 0.04), TILL, [-0.02, -0.02], TILL_D);
+    A.flat(g, rrect(cx - 0.07, h - 0.085, 0.14, 0.035, 0.017), PAL.cream);
   }
   SP.register('till', function (g, variant, def) { drawTill(g, def.w, def.h); },
     { shadow: { rx: 0.34, ry: 0.09, dy: -0.02, alpha: 0.3 } });
 
   // ---- counter --------------------------------------------------------------------------
-  // The desk a customer steps up to: plank body, light top, a coin painted on its front
-  // ("pay here"), a small till on the top.
+  // The desk a customer steps up to: plank body, light top, a cream plate with a coin on its
+  // front ("pay here"), a small till on the top. A served customer stands right in front of it.
   SP.register('counter', function (g, variant, def) {
     var w = def.w, h = def.h;
-    vol(g, rrect(0.07, 0.36, w - 0.14, h - 0.36, 0.06), WOOD, [-0.04, -0.03], WOOD_D);
-    vol(g, rrect(0.17, 0.5, w - 0.34, 0.28, 0.07), PAL.cream, [-0.025, -0.025]);
-    SP.draw(g, 'coin', w / 2, 0.64, { unit: 0.6 });
-    vol(g, rrect(0.02, 0.25, w - 0.04, 0.18, 0.06), WOOD_L, [-0.04, -0.03], WOOD);
-    SP.paint(g, 'till', 0.3, 0.36, 0.52);
+    vol(g, rrect(0.07, 0.36, w - 0.14, h - 0.36, 0.07), WOOD, [-0.04, -0.03], WOOD_D);
+    A.line(g, [[0.36, 0.5], [0.36, h - 0.06]], ST.line, 0.03);
+    A.line(g, [[w - 0.36, 0.5], [w - 0.36, h - 0.06]], ST.line, 0.03);
+    vol(g, circ(w / 2, 0.64, 0.17), PAL.cream, [-0.025, -0.025], '#ecd9ae');
+    SP.draw(g, 'coin', w / 2, 0.64, { unit: 0.62 });
+    vol(g, rrect(0.02, 0.25, w - 0.04, 0.17, 0.07), WOOD_L, [-0.04, -0.03], WOOD);
+    SP.paint(g, 'till', 0.3, 0.37, 0.52);
   }, { shadow: { rx: 0.5, ry: 0.11, dy: -0.02, alpha: 0.28 } });
 
   // ---- signboard --------------------------------------------------------------------------
@@ -633,8 +674,10 @@
   }, { shadow: { rx: 0.36, ry: 0.1, dy: -0.02, alpha: 0.3 } });
 
   // ---- bunting ------------------------------------------------------------------------------
-  // One swag per tile: the cord (outline colour, so the seams and the 0.1 u overshoot never
-  // show) hangs from the tile's two ends, three pennants hang from the cord.
+  // One swag per tile: the cord (outline colour) hangs from the tile's two ends, three pennants
+  // hang from the cord, and a bead sits on each end. The cord runs a little past the box ends,
+  // under the beads, so the baked outline never caps it at a seam; the renderer may stretch a
+  // tile by about 10 % (checked at 0.9 and 1.1).
   SP.register('bunting', function (g, variant, def) {
     var w = def.w, y0 = 0.05, sag = 0.1, cols = [PAL.red, PAL.yellow, PAL.blue], i;
     function cordY(x) { var t = x / w; return y0 + sag * 4 * t * (1 - t); }
@@ -642,10 +685,14 @@
       var xc = w * (0.2 + i * 0.3), hw = 0.115, ya = cordY(xc - hw), yb = cordY(xc + hw), yc = cordY(xc);
       vol(g, poly([[xc - hw, ya - 0.01], [xc + hw, yb - 0.01], [xc + 0.02, yc + 0.28], [xc - 0.02, yc + 0.28]]), cols[i], [-0.03, -0.02]);
     }
-    g.beginPath(); g.moveTo(-0.1, y0 - 0.0); g.lineTo(0, y0);
+    g.beginPath(); g.moveTo(-0.03, y0); g.lineTo(0, y0);
     g.quadraticCurveTo(w / 2, y0 + sag * 2, w, y0);
-    g.lineTo(w + 0.1, y0);
+    g.lineTo(w + 0.03, y0);
     g.strokeStyle = ST.outline; g.lineWidth = 0.035; g.lineCap = 'butt'; g.stroke();
+    // a bead where two swags meet (both neighbours draw the same one), so the two ends of the
+    // whole garland are finished with a bead as well
+    vol(g, circ(0, y0, 0.055), PAL.yellow, [-0.015, -0.02], GOLD_D);
+    vol(g, circ(w, y0, 0.055), PAL.yellow, [-0.015, -0.02], GOLD_D);
   }, { pad: 0.16 });
 
   // ===========================================================================
@@ -696,6 +743,12 @@
     A.flat(g, ell(cx + 0.05, dy + dr + 0.12, dr * 1.2, 0.32), '#6b4530');
     g.restore();
     A.flat(g, rrect(cx - 0.56, h - 0.12, 1.12, 0.12, 0.05), WOOD_L);
+    // whiskers beside the door: with the ears, the front of the house is a cat's face
+    var wy = dy - 0.02, wc = A.alpha(WOOD_D, 0.75);
+    A.line(g, [[cx - 0.52, wy - 0.05], [cx - 0.72, wy - 0.1]], wc, 0.035);
+    A.line(g, [[cx - 0.52, wy + 0.07], [cx - 0.72, wy + 0.1]], wc, 0.035);
+    A.line(g, [[cx + 0.52, wy - 0.05], [cx + 0.72, wy - 0.1]], wc, 0.035);
+    A.line(g, [[cx + 0.52, wy + 0.07], [cx + 0.72, wy + 0.1]], wc, 0.035);
     // paw print on the roof
     var py = 0.76;
     A.flat(g, ell(cx, py + 0.05, 0.125, 0.1), PAL.cream);
@@ -824,11 +877,12 @@
   }, { pad: 0.04 });
 
   // A fir: three rounded tiers on a short stem. Pointed where THE tree is round, blue-green
-  // where it is leaf-green, slender where it is fat.
+  // where it is leaf-green, slender where it is fat, and hazy (faded further toward the grass
+  // than other scenery): a whole row of them stands behind the yard and must stay a backdrop.
   SP.register('bg_tree', function (g, variant, def) {
-    var w = def.w, h = def.h, cx = w / 2, base = SC('#3f9a6a'), dark = SC('#2f8160');
+    var w = def.w, h = def.h, cx = w / 2, base = A.mix('#3f9a6a', PAL.grass, 0.42), dark = A.mix('#2f8160', PAL.grass, 0.38);
     softShadow(g, cx, h - 0.08, 0.8, 0.14);
-    vol(g, rrect(cx - 0.13, h - 0.5, 0.26, 0.46, 0.05), SC('#9a6a44'), [-0.04, 0], SC('#7d5333'));
+    vol(g, rrect(cx - 0.13, h - 0.5, 0.26, 0.46, 0.05), A.mix('#9a6a44', PAL.grass, 0.4), [-0.04, 0], A.mix('#7d5333', PAL.grass, 0.4));
     function tier(yTop, yBot, half) {
       var t = yBot - yTop;
       return blob([[cx, yTop], [cx + half * 0.45, yTop + t * 0.5], [cx + half, yBot - t * 0.12], [cx + half * 0.7, yBot],
@@ -842,7 +896,7 @@
   // Low picket fence: two rails that run through the seams, two pickets per tile (0.5 u apart
   // across tiles too).
   SP.register('fence', function (g, variant, def) {
-    var w = def.w, h = def.h, base = SC('#f1dfb9'), dark = SC('#cdb588');
+    var w = def.w, h = def.h, base = SC('#d9b27c'), dark = SC('#a9814f');
     g.fillStyle = dark;
     g.fillRect(-0.03, h - 0.42, w + 0.06, 0.075);
     g.fillRect(-0.03, h - 0.2, w + 0.06, 0.075);

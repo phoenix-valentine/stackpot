@@ -12,9 +12,10 @@
  * HOW THE FRUIT ARE DRAWN
  *   Every fruit is ONE picture, drawn in a normalised 1 x 1 box (0,0 = top-left
  *   of the sprite box). fruit_<id> scales it to the fruit's size (0.62 u, the
- *   two Legendary 0.8 u), sym_<id> to the reel symbol box (0.72 u). On a phone
- *   the two are 20 and 23 px wide, so they are deliberately the same drawing:
- *   a reel symbol is matched to the fruit on the ground without thinking.
+ *   two Legendary 0.8 u), sym_<id> to 93 % of the reel symbol box (0.72 u) and
+ *   lifts it 0.06 u, because the foot of a reel cell is the rarity band. On a
+ *   phone the two are 20 and 22 px wide, so they are deliberately the same
+ *   drawing: a reel symbol is matched to the fruit on the ground without thinking.
  *   Shade crescent and interior line widths are converted back to u, so both
  *   versions follow the house style numbers (STYLE.shadeShift, STYLE.lineW).
  *
@@ -24,8 +25,10 @@
  *
  * RARITY (never colour alone, E.1 rule 9)
  *   The badge of a rarity is a pill in the rarity colour with 1-4 WHITE pips:
- *   baked as the footer of sym_frame and as the standalone 'pips' sprite.
- *   Common has no badge at all. Epic and Legendary cells also get a ray fan.
+ *   baked as the footer band of sym_frame and as the standalone 'pips' sprite.
+ *   Common has an empty, muted band and no 'pips' picture. The reel cell also
+ *   grows a pattern behind the fruit: Rare a spotlight disc, Epic and Legendary
+ *   a ray fan. On the ground: twinkle (Rare), halo (Epic), halo + motes (Legendary).
  * ========================================================================== */
 (function (FTS) {
   'use strict';
@@ -137,28 +140,28 @@
     shine(k, 0.36, 0.38, 0.10, 0.06, -0.5);
   };
 
-  // LEMON — bright yellow spindle with a nipple at BOTH ends, tilted.
+  // LEMON — bright yellow plump spindle with a nipple at BOTH ends, tilted.
   FRUIT.lemon = function (k, col) {
     function path(g) {
       g.beginPath();
       g.moveTo(-0.47, 0.00);
-      g.bezierCurveTo(-0.45, -0.07, -0.38, -0.06, -0.33, -0.12);
-      g.bezierCurveTo(-0.24, -0.25, -0.12, -0.30, 0.01, -0.30);
-      g.bezierCurveTo(0.15, -0.30, 0.27, -0.23, 0.33, -0.12);
-      g.bezierCurveTo(0.38, -0.06, 0.45, -0.07, 0.47, 0.00);
-      g.bezierCurveTo(0.45, 0.07, 0.38, 0.06, 0.33, 0.12);
-      g.bezierCurveTo(0.27, 0.24, 0.14, 0.30, 0.00, 0.30);
-      g.bezierCurveTo(-0.14, 0.30, -0.26, 0.24, -0.33, 0.12);
-      g.bezierCurveTo(-0.38, 0.06, -0.45, 0.07, -0.47, 0.00);
+      g.bezierCurveTo(-0.45, -0.075, -0.38, -0.065, -0.33, -0.13);
+      g.bezierCurveTo(-0.24, -0.275, -0.12, -0.33, 0.01, -0.33);
+      g.bezierCurveTo(0.15, -0.33, 0.27, -0.255, 0.33, -0.13);
+      g.bezierCurveTo(0.38, -0.065, 0.45, -0.075, 0.47, 0.00);
+      g.bezierCurveTo(0.45, 0.075, 0.38, 0.065, 0.33, 0.13);
+      g.bezierCurveTo(0.27, 0.265, 0.14, 0.33, 0.00, 0.33);
+      g.bezierCurveTo(-0.14, 0.33, -0.26, 0.265, -0.33, 0.13);
+      g.bezierCurveTo(-0.38, 0.065, -0.45, 0.075, -0.47, 0.00);
       g.closePath();
     }
     var g = k.g;
     g.save(); g.translate(0.5, 0.52); g.rotate(-0.42);
     vol(k, path, col, A.mix(col, '#e0a21a', 0.55));
     A.flat(g, ell(0.445, 0.0, 0.035, 0.05, 0), PAL.leafDark);
-    dots(k, [[0.08, 0.14], [0.22, 0.05], [-0.06, 0.18], [0.16, -0.08]], 0.025, A.mix(col, '#e0a21a', 0.7));
+    dots(k, [[0.08, 0.16], [0.22, 0.06], [-0.06, 0.20], [0.16, -0.09]], 0.025, A.mix(col, '#e0a21a', 0.7));
     g.restore();
-    shine(k, 0.33, 0.42, 0.10, 0.055, -0.55);
+    shine(k, 0.32, 0.40, 0.10, 0.055, -0.55);
   };
 
   // PEACH — pale pink-orange heart with a pointed bottom, rosy cheek, the crease, a leaf to the LEFT.
@@ -195,35 +198,35 @@
     });
   };
 
-  // POMEGRANATE — crimson, slightly squared ball wearing a flared three-point crown.
+  // POMEGRANATE — crimson, slightly squared ball wearing a big flared three-point crown.
   FRUIT.pomegranate = function (k, col) {
-    var body = [[0.50, 0.26], [0.74, 0.30], [0.90, 0.48], [0.89, 0.72], [0.74, 0.91], [0.50, 0.96],
-                [0.26, 0.91], [0.11, 0.72], [0.10, 0.48], [0.26, 0.30]];
-    var crown = [[0.37, 0.32], [0.29, 0.08], [0.42, 0.17], [0.50, 0.05], [0.58, 0.17], [0.71, 0.08], [0.63, 0.32]];
-    tilted(k, 0.5, 0.58, 0.10, function () {
+    var body = [[0.50, 0.31], [0.74, 0.34], [0.90, 0.51], [0.89, 0.73], [0.74, 0.91], [0.50, 0.96],
+                [0.26, 0.91], [0.11, 0.73], [0.10, 0.51], [0.26, 0.34]];
+    var crown = [[0.34, 0.36], [0.21, 0.09], [0.40, 0.20], [0.50, 0.02], [0.60, 0.20], [0.79, 0.09], [0.66, 0.36]];
+    tilted(k, 0.5, 0.58, 0.14, function () {
       var g = k.g;
       A.poly(g, crown);
       g.fillStyle = col; g.fill();
       g.strokeStyle = col; g.lineWidth = 0.05; g.lineJoin = 'round'; g.stroke();
       // the dark inside of the crown
-      A.flat(g, function (g) { A.poly(g, [[0.41, 0.31], [0.43, 0.21], [0.50, 0.13], [0.57, 0.21], [0.59, 0.31]]); }, A.shade(col, 0.42));
+      A.flat(g, function (g) { A.poly(g, [[0.40, 0.35], [0.42, 0.24], [0.50, 0.13], [0.58, 0.24], [0.60, 0.35]]); }, A.shade(col, 0.42));
       vol(k, blob(body), col);
     });
-    shine(k, 0.31, 0.47, 0.10, 0.06);
+    shine(k, 0.31, 0.50, 0.10, 0.06);
   };
 
-  // PERSIMMON — squat orange tomato shape under a big dark-green four-leaf calyx.
+  // PERSIMMON — squat orange tomato shape under a big, DARK four-leaf calyx (dark cap on a mid body in grey).
   FRUIT.persimmon = function (k, col) {
-    var body = [[0.50, 0.30], [0.73, 0.32], [0.90, 0.48], [0.91, 0.70], [0.77, 0.89], [0.50, 0.94],
-                [0.23, 0.89], [0.09, 0.70], [0.10, 0.48], [0.27, 0.32]];
-    var cal = '#3f8a3a';
+    var body = [[0.50, 0.32], [0.74, 0.33], [0.92, 0.49], [0.93, 0.70], [0.78, 0.88], [0.50, 0.93],
+                [0.22, 0.88], [0.07, 0.70], [0.08, 0.49], [0.26, 0.33]];
+    var cal = '#2a6a34', cy = 0.35;
     vol(k, blob(body), col);
-    shine(k, 0.25, 0.60, 0.09, 0.055);
-    leaf(k, 0.50, 0.33, 0.24, 0.12, -Math.PI / 2, cal, false);        // back leaf, standing up
-    leaf(k, 0.52, 0.34, 0.42, 0.15, Math.PI - 0.30, cal, true);       // left
-    leaf(k, 0.48, 0.34, 0.42, 0.15, 0.30, cal, true);                 // right
-    leaf(k, 0.50, 0.31, 0.30, 0.15, Math.PI / 2, cal, true);          // front
-    A.flat(k.g, circ(0.50, 0.335, 0.055), STEM);
+    shine(k, 0.25, 0.63, 0.09, 0.055);
+    leaf(k, 0.50, cy, 0.28, 0.16, -Math.PI / 2, cal, false);          // back leaf, standing up
+    leaf(k, 0.52, cy, 0.46, 0.20, Math.PI - 0.38, cal, true);         // left
+    leaf(k, 0.48, cy, 0.46, 0.20, 0.38, cal, true);                   // right
+    leaf(k, 0.50, cy - 0.03, 0.36, 0.20, Math.PI / 2, cal, true);     // front
+    A.flat(k.g, circ(0.50, cy, 0.065), STEM);
   };
 
   // FIG — purple onion-bulb: narrow green neck on a very fat bottom, pale streaks.
@@ -244,24 +247,25 @@
     shine(k, 0.29, 0.60, 0.07, 0.05, -0.9);
   };
 
-  // STARFRUIT — the star-shaped slice: five fat points, darker rind, seeds around the centre.
+  // STARFRUIT — the star-shaped slice: five fat points, yellow-green rind, seeds around the centre.
+  // Tilted and green-edged on purpose: it must read as a slice of fruit, not as a gold reward star.
   FRUIT.starfruit = function (k, col) {
-    var g = k.g, cx = 0.50, cy = 0.535, rind = '#d9a91f';
+    var g = k.g, cx = 0.50, cy = 0.535, rind = '#b6b82a', rot = 0.18, RI = 0.245;
     function star(R, r, round) {
-      return function (g) { A.star(g, cx, cy, R, r, 5, 0); g.lineWidth = round; g.lineJoin = 'round'; };
+      return function (g) { A.star(g, cx, cy, R, r, 5, rot); g.lineWidth = round; g.lineJoin = 'round'; };
     }
     // rind (rounded by a same-colour stroke), then the face
     g.save();
-    star(0.425, 0.22, 0.10)(g); g.strokeStyle = A.shade(rind, 0.2); g.stroke(); g.fillStyle = A.shade(rind, 0.2); g.fill();
+    star(0.412, RI, 0.10)(g); g.strokeStyle = A.shade(rind, 0.2); g.stroke(); g.fillStyle = A.shade(rind, 0.2); g.fill();
     g.restore();
     g.save();
     g.translate(k.shift[0] * 0.55, k.shift[1] * 0.55);
-    star(0.415, 0.215, 0.09)(g); g.strokeStyle = rind; g.stroke(); g.fillStyle = rind; g.fill();
-    star(0.36, 0.185, 0.05)(g); g.strokeStyle = col; g.stroke(); g.fillStyle = col; g.fill();
-    A.flat(g, function (g) { A.star(g, cx, cy, 0.20, 0.085, 5, 0); }, '#fff6b0');
+    star(0.402, RI - 0.005, 0.09)(g); g.strokeStyle = rind; g.stroke(); g.fillStyle = rind; g.fill();
+    star(0.348, RI - 0.035, 0.05)(g); g.strokeStyle = col; g.stroke(); g.fillStyle = col; g.fill();
+    A.flat(g, function (g) { A.star(g, cx, cy, 0.20, 0.095, 5, rot); }, '#fdf8c4');
     g.fillStyle = '#9a6a24';
     for (var i = 0; i < 5; i++) {
-      var a = -Math.PI / 2 + i * TAU / 5;
+      var a = rot - Math.PI / 2 + i * TAU / 5;
       A.ellipse(g, cx + Math.cos(a) * 0.125, cy + Math.sin(a) * 0.125, 0.04, 0.026, a); g.fill();
     }
     g.restore();
@@ -280,23 +284,36 @@
     A.flat(k.g, circ(0.505, 0.285, 0.07), '#7d9a3c');
   };
 
-  // SUGAR APPLE — pale green knobbly ball: every scale is a round bump, also on the outline.
+  // SUGAR APPLE — pale mint heart with a knobbly outline; the whole skin is a quilt of round,
+  // embossed knobs with darker grooves between them (the pattern runs off the edge: ONE fruit, not a bunch).
   FRUIT.sugarApple = function (k, col) {
-    var g = k.g, cx = 0.50, cy = 0.56, i, a, t, dark = A.mix(col, '#2f6b35', 0.62), bumps = [[cx, cy + 0.02]];
-    for (i = 0; i < 6; i++) { a = i * TAU / 6 + 0.52; bumps.push([cx + Math.cos(a) * 0.165, cy + 0.01 + Math.sin(a) * 0.16]); }
-    for (i = 0; i < 11; i++) {                                // outer ring, drawn in toward the bottom: a heart
-      a = i * TAU / 11 - Math.PI / 2; t = Math.max(0, Math.sin(a));
-      bumps.push([cx + Math.cos(a) * 0.32 * (1 - 0.16 * t), cy + 0.01 + Math.sin(a) * (0.295 + 0.035 * t)]);
+    var g = k.g, i, j, t, a, b, u;
+    var heart = [[0.50, 0.26], [0.68, 0.235], [0.85, 0.36], [0.90, 0.56], [0.78, 0.80], [0.50, 0.95],
+                 [0.22, 0.80], [0.10, 0.56], [0.15, 0.36], [0.32, 0.235]];
+    var groove = A.mix(col, '#3a8a48', 0.45), lit = A.mix(col, '#eaf9d2', 0.36), low = A.mix(col, '#4f9a55', 0.28);
+    // knobs that break the outline, spread evenly along the heart
+    var kn = [], N = 9, KR = 0.09;
+    for (i = 0; i < N; i++) {
+      t = i / N * heart.length; a = Math.floor(t); b = (a + 1) % heart.length; u = t - a;
+      kn.push([0.5 + (heart[a][0] + (heart[b][0] - heart[a][0]) * u - 0.5) * 0.97,
+               0.59 + (heart[a][1] + (heart[b][1] - heart[a][1]) * u - 0.59) * 0.97]);
     }
-    stem(k, 0.50, 0.26, 0.50, 0.12, 0.55, 0.05, 0.10);
-    // footprint: the dark grooves and the bumpy silhouette
-    g.fillStyle = dark;
-    A.ellipse(g, cx, cy + 0.02, 0.30, 0.30, 0); g.fill();
-    for (i = 7; i < bumps.length; i++) { A.circle(g, bumps[i][0], bumps[i][1], 0.105); g.fill(); }
-    // the lit top of every scale (paler and mintier than the grass it lies on)
-    g.fillStyle = A.mix(col, '#eafbe0', 0.4);
-    for (i = 0; i < bumps.length; i++) { A.circle(g, bumps[i][0] + k.shift[0] * 0.35, bumps[i][1] + k.shift[1] * 0.35, 0.082); g.fill(); }
-    shine(k, 0.315, 0.31, 0.042, 0.028, -0.7, 0.55);
+    function body(g) {
+      A.blob(g, heart);
+      for (var n = 0; n < kn.length; n++) { g.moveTo(kn[n][0] + KR, kn[n][1]); g.arc(kn[n][0], kn[n][1], KR, 0, TAU); }
+    }
+    stem(k, 0.50, 0.27, 0.50, 0.13, 0.56, 0.06, 0.10);
+    vol(k, body, groove, A.mix(groove, '#2a5a3a', 0.3), 1.2);
+    g.save();
+    body(g); g.clip();
+    for (j = 0; j < 5; j++) for (i = -2; i <= 2; i++) {
+      knob(0.5 + (i + (j & 1 ? 0.5 : 0)) * 0.25, 0.34 + j * 0.215);
+    }
+    g.restore();
+    function knob(x, y) {
+      A.shaded(g, function (g) { A.circle(g, x, y, 0.111); }, lit, { shift: [k.shift[0] * 0.4, k.shift[1] * 0.4], shadeColor: low });
+    }
+    shine(k, 0.30, 0.36, 0.055, 0.035, -0.7, 0.6);
   };
 
   // DURIAN — khaki mace: big sharp spikes all around the outline and pyramids on the face.
@@ -318,43 +335,58 @@
     }
   };
 
-  // JACKFRUIT — the long one: a big green oblong lying on the diagonal, studded all over.
+  // JACKFRUIT — the long one: a big, fat green oblong lying on the diagonal, studded all over,
+  // with a pebbled outline (the studs break the edge), a thick stalk and a leaf.
   FRUIT.jackfruit = function (k, col) {
-    var g = k.g, i, j;
-    var body = [[0.00, -0.43], [0.19, -0.37], [0.28, -0.15], [0.30, 0.11], [0.24, 0.34], [0.00, 0.44],
-                [-0.24, 0.34], [-0.30, 0.11], [-0.28, -0.15], [-0.19, -0.37]];
-    g.save(); g.translate(0.5, 0.535); g.rotate(0.62);
+    var g = k.g, i, j, t, a, b, u, KR = 0.048;
+    var body = [[0.00, -0.42], [0.21, -0.36], [0.32, -0.14], [0.34, 0.12], [0.26, 0.34], [0.00, 0.43],
+                [-0.26, 0.34], [-0.33, 0.10], [-0.30, -0.16], [-0.20, -0.36]];
+    var kn = [], N = 15, dark = A.mix(col, '#3f6a22', 0.55);
+    for (i = 0; i < N; i++) {
+      t = i / N * body.length; a = Math.floor(t); b = (a + 1) % body.length; u = t - a;
+      kn.push([(body[a][0] + (body[b][0] - body[a][0]) * u) * 0.99, (body[a][1] + (body[b][1] - body[a][1]) * u) * 0.99]);
+    }
+    function path(g) {
+      A.blob(g, body);
+      for (var n = 0; n < kn.length; n++) { g.moveTo(kn[n][0] + KR, kn[n][1]); g.arc(kn[n][0], kn[n][1], KR, 0, TAU); }
+    }
+    g.save(); g.translate(0.5, 0.53); g.rotate(0.55); g.scale(0.96, 0.96);
     leaf(k, -0.01, -0.42, 0.29, 0.11, Math.PI + 0.05, PAL.leafDark);
     stem(k, 0.0, -0.40, 0.0, -0.47, -0.03, -0.51, 0.12);
-    vol(k, blob(body), col, A.mix(col, '#3f6a22', 0.55));
+    vol(k, path, col, dark);
     g.save();
-    A.blob(g, body); g.clip();
+    path(g); g.clip();
     g.fillStyle = A.mix(col, '#3f6a22', 0.62);
-    for (j = -3; j <= 3; j++) for (i = -2; i <= 2; i++) {
-      A.circle(g, i * 0.13 + (j & 1 ? 0.065 : 0), j * 0.118, 0.032); g.fill();
+    for (j = -4; j <= 4; j++) for (i = -3; i <= 3; i++) {
+      A.circle(g, i * 0.16 + (j & 1 ? 0.08 : 0), j * 0.139, 0.043); g.fill();
     }
     g.restore();
     g.restore();
-    shine(k, 0.40, 0.33, 0.09, 0.045, 0.62 - Math.PI / 2 + 0.25);
+    shine(k, 0.40, 0.33, 0.09, 0.045, 0.55 - Math.PI / 2 + 0.25);
   };
 
   // ---- registration: one drawing, two sizes ----------------------------------
-  // A reel symbol sits SYM_LIFT higher in its box than the ground fruit: the foot of a reel cell
-  // carries the rarity badge (sym_frame), and no fruit, outline included, may reach the pips.
-  var SYM_LIFT = 0.035;             // u
+  // What the machine frame really shows of a reel cell (measured on the baked 'machine' sprite,
+  // all four levels): x 0.056..0.778, y 0.042..0.952 of the 0.84 x 1 cell. The foot of that window
+  // is the rarity badge (sym_frame: band from BAND_Y down), so a reel symbol is drawn a little
+  // smaller than its box and SYM_LIFT higher: no fruit, outline included, reaches the frame or the pips.
+  var SYM_FIT = 0.93;               // the symbol drawing fills this much of the 0.72 u box
+  var SYM_LIFT = 0.060;             // u: the symbol's centre sits this far above the cell centre
+  var BAND_Y = 0.835;               // cell y where the badge band starts
+  var PIP_Y = 0.8935, PIP_R = 0.045, PIP_DX = 0.14, PIP_X = 0.417;   // pips: centred in the VISIBLE part of the band
   function registerFruit(f) {
     var fn = FRUIT[f.id];
-    function drawAt(lift) {
+    function drawAt(lift, fit) {
       return function (g, variant, def) {
         g.save();
-        g.translate(0, -lift);
-        g.scale(def.w, def.h);
-        fn(kit(g, def.w), f.color);
+        g.translate(def.w * (1 - fit) / 2, def.h * (1 - fit) / 2 - lift);
+        g.scale(def.w * fit, def.h * fit);
+        fn(kit(g, def.w * fit), f.color);
         g.restore();
       };
     }
-    SP.register('fruit_' + f.id, drawAt(0));
-    SP.register('sym_' + f.id, drawAt(SYM_LIFT), { pad: 0.11 });   // a lifted stem tip overshoots the box top by up to 0.05 u
+    SP.register('fruit_' + f.id, drawAt(0, 1));
+    SP.register('sym_' + f.id, drawAt(SYM_LIFT, SYM_FIT), { pad: 0.13 });   // a lifted stem tip overshoots the box top by up to 0.1 u
   }
   for (var fi = 0; fi < C.fruits.length; fi++) if (FRUIT[C.fruits[fi].id]) registerFruit(C.fruits[fi]);
 
@@ -385,35 +417,35 @@
     }
   }
 
-  // sym_frame — one cell of the reel strip (0.84 x 1): paper tinted with the rarity colour;
-  // Epic and Legendary add a ray fan; every rarity above Common carries its badge as a footer.
+  // sym_frame — one cell of the reel strip (0.84 x 1, full bleed so the cells of a scrolling strip
+  // join): paper tinted with the rarity colour and a pattern behind the fruit that grows with the
+  // rarity (plain / plain / spotlight disc / 8 rays / 12 rays on gold); every rarity above Common
+  // carries its badge as a footer band with 1-4 white pips.
   SP.register('sym_frame', function (g, variant, def) {
     var ri = rarityIndex(variant), col = PAL.rarity[ri], w = def.w, h = def.h;
     var paper = A.mix(PAL.cream, col, [0.10, 0.20, 0.20, 0.22, 0.30][ri]);
-    var bandY = 0.85;
+    var fy = h / 2 - SYM_LIFT;                                // where the fruit's centre is
     g.fillStyle = paper; g.fillRect(0, 0, w, h);
     if (ri >= 3) {
       g.save();
       g.beginPath(); g.rect(0, 0, w, h); g.clip();
-      fan(g, w / 2, 0.47, 1.0, ri === 4 ? 12 : 8, -Math.PI / 2, 0.5);
+      fan(g, w / 2, fy, 1.0, ri === 4 ? 12 : 8, -Math.PI / 2, 0.5);
       g.fillStyle = A.mix(PAL.cream, col, ri === 4 ? 0.52 : 0.38); g.fill();
-      A.circle(g, w / 2, 0.47, 0.20); g.fillStyle = paper; g.fill();
+      A.circle(g, w / 2, fy, 0.20); g.fillStyle = paper; g.fill();
       g.restore();
     }
     if (ri === 2) {                                           // Rare: a plain spotlight disc
-      A.circle(g, w / 2, 0.45, 0.37); g.fillStyle = A.mix(PAL.cream, col, 0.07); g.fill();
+      A.circle(g, w / 2, fy, 0.36); g.fillStyle = A.mix(PAL.cream, col, 0.07); g.fill();
     }
-    // strip seams
+    // strip seam at the cell top
     g.fillStyle = A.mix(paper, '#3b2a1e', 0.16);
     g.fillRect(0, 0, w, 0.02);
-    if (ri > 0) {
-      g.fillStyle = badgeColor(ri); g.fillRect(0, bandY, w, h - bandY);
-      g.fillStyle = A.mix(badgeColor(ri), '#3b2a1e', 0.28); g.fillRect(0, bandY, w, 0.02);
-      pipRow(g, C.rarities[ri].pips, w / 2, 0.924, 0.15, 0.048);
-    } else {
-      g.fillStyle = A.mix(paper, '#3b2a1e', 0.16);
-      g.fillRect(0, h - 0.02, w, 0.02);
-    }
+    // the footer band: the rarity colour with its pips; Common gets the same band, empty and muted,
+    // so that every cell has the same build and the fruit sits in the middle of what is left
+    var band = ri > 0 ? badgeColor(ri) : A.mix(PAL.cream, col, 0.55);
+    g.fillStyle = band; g.fillRect(0, BAND_Y, w, h - BAND_Y);
+    g.fillStyle = A.mix(band, '#3b2a1e', ri > 0 ? 0.28 : 0.18); g.fillRect(0, BAND_Y, w, 0.012);
+    pipRow(g, C.rarities[ri].pips, PIP_X, PIP_Y, PIP_DX, PIP_R);
   });
 
   // sym_blur — streaks over a fast reel (drawn over the cell, so it is translucent).
@@ -433,13 +465,14 @@
   });
 
   // pips — the badge alone (discovery pop): a pill in the rarity colour holding 1-4 white pips.
+  // The pill fills the 0.24 u box height; its baked outline lies in the pad.
   SP.register('pips', function (g, variant, def) {
     var ri = rarityIndex(variant), n = C.rarities[ri].pips;
     if (!n) return;                                           // Common: nothing
-    var dx = 0.2, pw = (n - 1) * dx + 0.24, ph = 0.2, x = (def.w - pw) / 2, y = (def.h - ph) / 2;
+    var dx = 0.2, ph = 0.23, pw = (n - 1) * dx + ph + 0.03, x = (def.w - pw) / 2, y = (def.h - ph) / 2;
     A.shaded(g, function (g) { A.rrect(g, x, y, pw, ph, ph / 2); }, badgeColor(ri), { shift: [-0.02, -0.03] });
-    pipRow(g, n, def.w / 2, def.h / 2, dx, 0.058);
-  });
+    pipRow(g, n, def.w / 2, def.h / 2, dx, 0.07);
+  }, { pad: 0.08 });
 
   // rarity_twinkle — four-point white sparkle in a breath of blue (Rare).
   SP.register('rarity_twinkle', function (g, variant, def) {
@@ -468,18 +501,22 @@
     A.circle(g, c, c, c); g.fill();
   });
 
-  // rarity_mote — small golden mote with a white-hot heart (orbits Legendary fruit).
+  // rarity_mote — small golden mote with a white-hot heart (orbits Legendary fruit). The glow
+  // reaches past the 0.16 u box (pad) and has a deeper gold rim so the mote also shows on pale ground.
   SP.register('rarity_mote', function (g, variant, def) {
     var c = def.w / 2;
-    A.soft(g, c, c, c, c, PAL.gold, 0.9);
-    A.flat(g, circ(c, c, 0.046), PAL.goldLight);
-    A.flat(g, circ(c - 0.008, c - 0.01, 0.022), '#ffffff');
-  });
+    A.soft(g, c, c, 0.15, 0.15, PAL.goldDark, 0.75);
+    A.soft(g, c, c, 0.10, 0.10, PAL.gold, 1);
+    A.flat(g, circ(c, c, 0.052), PAL.goldLight);
+    A.flat(g, circ(c - 0.008, c - 0.01, 0.028), '#ffffff');
+  }, { pad: 0.08 });
 
-  // rarity_rays — burst behind the discovery pop. More and longer rays with every rarity.
+  // rarity_rays — burst behind the discovery pop: 8 / 10 / 12 / 14 / 16 rays by rarity, short rays
+  // between the long ones from Rare up.
   SP.register('rarity_rays', function (g, variant, def) {
     var ri = rarityIndex(variant), c = def.w / 2, col = PAL.rarity[ri];
-    var n = [8, 10, 12, 14, 16][ri], light = A.mix(col, '#fffbe8', 0.62);
+    // paler rays for the low rarities, richer colour toward Legendary
+    var n = [8, 10, 12, 14, 16][ri], light = A.mix(col, '#fffbe8', [0.72, 0.62, 0.55, 0.5, 0.4][ri]);
     function grad(r, a) {
       var gr = g.createRadialGradient(c, c, 0, c, c, r);
       gr.addColorStop(0, A.alpha(light, a)); gr.addColorStop(0.72, A.alpha(light, a)); gr.addColorStop(1, A.alpha(light, 0));

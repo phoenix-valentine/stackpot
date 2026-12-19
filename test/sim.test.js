@@ -6,6 +6,8 @@
  *   node test/sim.test.js --seeds=3       fewer seeds (quick look while tuning)
  *   node test/sim.test.js --minutes=14    shorter games
  *   node test/sim.test.js --verbose       print every purchase time per seed
+ *   node test/sim.test.js --only=rules    only part 5 (the direct rule checks); --only=play: only part 4
+ *   node test/sim.test.js --family=pads   only the rule families whose name contains this text
  *   node test/sim.test.js --html=index.sim.html   the built page to compare with the sources
  *                                         (default index.html; --html=none skips that check)
  *
@@ -382,15 +384,7 @@ section('3. state shape and events');
 // ===========================================================================
 // 4. bot playthroughs: pacing, conservation, sanity, determinism (GDD §17)
 // ===========================================================================
-section('4. bot playthroughs');
-if (FTS.Sim.STUB || FTS.Bot.STUB) {
-  console.log('  RULES NOT IMPLEMENTED: ' + [FTS.Sim.STUB ? 'FTS.Sim' : '', FTS.Bot.STUB ? 'FTS.Bot' : ''].filter(Boolean).join(' and ') +
-    ' still a stub. Pacing, conservation-under-play, careless-bot and determinism runs are skipped.');
-  finish();
-} else {
-  runPlaythroughs();
-  finish();
-}
+// (parts 4 and 5 are started at the very end of this file, after everything they use is defined)
 
 /**
  * One bot game. F: the namespace to play in (default: a fresh one, so nothing can leak between
@@ -406,6 +400,7 @@ function play(seed, minutes, careless, checkEvery, F) {
   const v = { x: 0, y: 0 };
   const problems = [];
   const note = m => { if (problems.length < 5) problems.push('step ' + state.step + ': ' + m); };
+  const audit = new Auditor(F, state, note);
   let spinsActive = 0, harvest = 0, grown = 0, megaStartStep = -1;
   let leftSpotStep = -1, wasOnSpot = false;
   const trips = [];                      // steps from leaving the spin spot to the player's first unload of that trip (before Speedy Boots)
@@ -442,6 +437,7 @@ function play(seed, minutes, careless, checkEvery, F) {
       if (ev.t === 'fruitGrow') grown++;
       if (ev.t === 'fruitUnload' && ev.who === 0 && ev.k === 0 && leftSpotStep >= 0) { if (!state.eff.boots) trips.push(state.step - leftSpotStep); leftSpotStep = -1; }
     }
+    audit.step(events);
     if (wasOnSpot && !state.player.onSpot) leftSpotStep = state.step;
     wasOnSpot = state.player.onSpot;
     if (i % checkEvery === 0 || i === steps - 1) {
@@ -543,8 +539,840 @@ function runPlaythroughs() {
     'two bot games interleaved in one namespace equal the same games alone');
 }
 
+// ===========================================================================
+// The auditor: an independent second opinion on one running game.
+// It watches nothing but the event stream (plus the state after each step) and
+// keeps its own mirror of the world: every fruit, every stack, the stand, the
+// coin mat, the balance, the customers, the pads, the cats. It reports every
+// event that does not fire at the moment, in the order or with the numbers that
+// CONTRACT B.3 / B.4 / C promise, and every count that changed without its event.
+// Used by every game of parts 4 and 5.
+// ===========================================================================
+function Auditor(F, state, note) {
+  this.F = F; this.s = state; this.note = note;
+  this.adopt();
+}
+
+/** (Re)builds the mirror from the state as it is now: new game, loaded game, after Sim.grant / Sim.stress. */
+Auditor.prototype.adopt = function () {
+  const s = this.s, C = this.F.CONFIG, S = this.F.util.steps;
+  this.eff = s.eff;                                      // eff as it was BEFORE the step that is being audited
+  this.fruit = new Map();
+  for (const f of s.fruits) if (f.alive) this.fruit.set(f.id, { stage: f.state, type: f.type, detachStep: f.detachStep, landStep: f.landStep, x: f.x, y: f.y });
+  this.cust = new Map();
+  this.serving = [-1, -1];
+  for (const c of s.customers) {
+    if (!c.alive) continue;
+    const serveEnd = s.counters[c.counter].serveEndStep;
+    this.cust.set(c.id, { stage: c.state, counter: c.counter, n: c.basket.length, value: c.value,
+                          serveStep: c.state === 'serve' ? serveEnd - S(C.stand.serviceTime) : -1 });
+    if (c.state === 'serve') this.serving[c.counter] = c.id;
+  }
+  this.coins = new Map();
+  this.matSum = 0;
+  for (const c of s.coins) if (c.alive) { this.coins.set(c.id, c.value); this.matSum += c.value; }
+  this.balance = s.balance;
+  this.stock = s.stand.stock.slice(); this.seq = s.stand.seq;
+  this.stacks = [s.player.stack.slice()];
+  this.unloadN = [s.player.unloadN];
+  this.lastPick = [s.player.lastPickStep]; this.lastUnload = [-99999];
+  this.streak = s.player.streak;
+  this.catState = [];
+  for (const c of s.cats) { this.stacks[c.id] = c.stack.slice(); this.unloadN[c.id] = c.unloadN; this.catState[c.id] = c.state; this.lastPick[c.id] = -99999; this.lastUnload[c.id] = -99999; }
+  this.cats = s.cats.length;
+  this.wasState = [];                                    // each cat's state at the end of the previous step
+  const sp = s.spin;
+  this.spin = !sp.active ? null : { n: sp.n, by: sp.by, stop: sp.stopStep.slice(), tease: sp.tease, hi: sp.highlightStep, end: sp.endStep, grow: sp.growStep,
+    leverEnd: sp.leverEndStep, symbols: sp.symbols.slice(), outcome: sp.outcome, total: sp.total, mega: sp.mega, grown: sp.nextGrow,
+    stops: sp.stopStep.filter(t => t <= s.step).length, result: s.step >= sp.highlightStep };
+  this.lastJackpot = s.tree.lastJackpotStep;
+  this.seen = s.seen.slice(); this.unlocked = s.unlocked.slice();
+  this.ms = {};
+  for (const k in s.stats.milestones) if (s.stats.milestones[k] >= 0) this.ms[k] = true;
+  this.guide = { kind: s.guide.kind, pad: s.guide.pad, on: s.guide.on };
+  this.pads = s.pads.map(p => ({ everOpen: p.openedStep >= 0, open: p.state === 'open', dwellStart: p.dwell > 0 ? s.step - p.dwell + 1 : -1,
+    doneStep: p.state === 'paying' ? p.doneStep : -1, paying: p.state === 'paying' ? p.purchase : -1, level: p.level }));
+  this.count = s.boughtCount;
+  this.paused = s.tree.paused;
+  this.finaleStep = s.finale.started ? s.finale.startStep : -1;
+  this.card = s.finale.card;
+  this.pendV = 0; this.pendN = 0;                        // coin events waiting for their sale
+  this.skipSolids = false;
+  this.spawns = [[], []];                                // steps of customerSpawn per counter (the interval checks read it)
+  this.emptyServices = 0;
+};
+
+Auditor.prototype.stackOf = function (who) { return this.stacks[who] || (this.stacks[who] = []); };
+
+Auditor.prototype.step = function (events) {
+  const s = this.s, F = this.F, C = F.CONFIG, U = F.util, S = U.steps, step = s.step, eff = this.eff;
+  const bad = m => this.note('audit: ' + m);
+  const kindOf = v => v >= C.coins.sackAt ? 2 : (v >= C.coins.stackAt ? 1 : 0);
+  let bigStandNow = false;
+  for (let e = 0; e < events.length; e++) {
+    // neighbours in the step; a 'milestone' may sit between two events that otherwise follow each other directly
+    const ev = events[e];
+    let a = e - 1, b = e + 1;
+    while (a >= 0 && events[a].t === 'milestone' && ev.t !== 'milestone') a--;
+    while (b < events.length && events[b].t === 'milestone' && ev.t !== 'milestone') b++;
+    const prev = a >= 0 ? events[a] : null, next = b < events.length ? events[b] : null;
+    let sp = this.spin, f, c, st, P, cat, who, sum;
+    switch (ev.t) {
+      // ---- spin and tree -------------------------------------------------------------------
+      case 'spinStart': {
+        if (sp) bad('spinStart ' + ev.n + ' while spin ' + sp.n + ' is running');
+        const q = s.spin;
+        if (q.n !== ev.n || q.leverStep !== step || !q.active) bad('spinStart ' + ev.n + ' does not match state.spin');
+        if (ev.cycleSteps !== q.endStep - q.leverStep || ev.tease !== q.tease || ev.mega !== q.mega || ev.by !== q.by) bad('spinStart payload differs from state.spin');
+        if (ev.stretch !== (ev.by === 'cat' ? C.spin.catStretch : 1)) bad('spin ' + ev.n + ' by ' + ev.by + ' has stretch ' + ev.stretch);
+        if (ev.by === 'player' && !s.player.onSpot) bad('spin ' + ev.n + ' was pulled by the player who is not on the spot');
+        if (ev.by === 'cat' && s.player.onSpot) bad('spin ' + ev.n + ': the cat pulled although the player stands on the spot');
+        if (ev.by === 'finale' !== ev.mega) bad('spin ' + ev.n + ': by finale and mega disagree');
+        if (!ev.mega && s.tree.out + s.tree.growing > eff.groundCap) bad('spin ' + ev.n + ' started with ' + (s.tree.out + s.tree.growing) + ' fruit out, above the ground cap ' + eff.groundCap);
+        if (this.paused) bad('spin ' + ev.n + ' started while the tree is paused (no treeResume)');
+        if (!next || next.t !== 'leverPull') bad('spinStart is not followed by leverPull');
+        this.spin = { n: ev.n, by: ev.by, stop: q.stopStep.slice(), tease: q.tease, hi: q.highlightStep, end: q.endStep, grow: q.growStep, leverEnd: q.leverEndStep,
+          symbols: q.symbols.slice(), outcome: q.outcome, total: q.total, mega: q.mega, grown: 0, stops: 0, result: false };
+        break;
+      }
+      case 'leverPull':
+        if (!prev || prev.t !== 'spinStart') bad('leverPull without spinStart right before it');
+        else if (ev.by !== prev.by || ev.downSteps !== sp.leverEnd - step) bad('leverPull payload is wrong');
+        break;
+      case 'reelStop':
+        if (!sp) { bad('reelStop without a spin'); break; }
+        if (step !== sp.stop[ev.reel]) bad('reel ' + ev.reel + ' stops at step ' + step + ', scheduled ' + sp.stop[ev.reel]);
+        if (ev.reel !== sp.stops++) bad('reels stop out of order');
+        if (ev.type !== sp.symbols[ev.reel] || ev.rarity !== C.fruits[ev.type].rarity) bad('reelStop shows the wrong fruit');
+        if (ev.last !== (ev.reel === 2) || ev.teased !== (ev.reel === 2 && sp.tease) || ev.by !== sp.by) bad('reelStop flags are wrong');
+        if (ev.reel === 1 && sp.tease && !(next && next.t === 'teaseStart')) bad('a teased spin has no teaseStart after reel 1');
+        if (ev.reel === 2 && sp.tease && !(prev && prev.t === 'teaseEnd')) bad('a teased spin has no teaseEnd before reel 2');
+        if (ev.reel === 2 && !(next && next.t === 'spinResult')) bad('reel 2 is not followed by spinResult');
+        break;
+      case 'teaseStart':
+        if (!sp || !sp.tease || step !== sp.stop[1] || !prev || prev.t !== 'reelStop' || prev.reel !== 1) bad('teaseStart at the wrong moment');
+        else if (ev.steps !== sp.stop[2] - sp.stop[1] || ev.by !== sp.by) bad('teaseStart payload is wrong');
+        break;
+      case 'teaseEnd':
+        if (!sp || !sp.tease || step !== sp.stop[2] || !next || next.t !== 'reelStop' || next.reel !== 2) bad('teaseEnd at the wrong moment');
+        else if (ev.hit !== (sp.outcome === 'jackpot')) bad('teaseEnd.hit is wrong');
+        break;
+      case 'spinResult':
+        if (!sp) { bad('spinResult without a spin'); break; }
+        if (step !== sp.hi) bad('spinResult at step ' + step + ', scheduled ' + sp.hi);
+        if (ev.n !== sp.n || ev.outcome !== sp.outcome || ev.total !== sp.total || ev.by !== sp.by || ev.mega !== sp.mega ||
+            ev.symbols.join() !== sp.symbols.join()) bad('spinResult differs from what was rolled at the lever pull');
+        if (ev.symbols === s.spin.symbols || ev.mult === s.spin.mult || ev.match === s.spin.match) bad('spinResult carries the state arrays, not copies');
+        if ((sp.outcome === 'jackpot') !== !!(next && next.t === 'jackpot')) bad('jackpot event and outcome disagree');
+        sp.result = true;
+        break;
+      case 'jackpot':
+        if (!sp || !prev || prev.t !== 'spinResult') { bad('jackpot without spinResult right before it'); break; }
+        if (ev.count !== sp.total || ev.type !== sp.symbols[0] || ev.mega !== sp.mega || ev.n !== sp.n) bad('jackpot payload is wrong');
+        if (ev.short !== (!sp.mega && step - this.lastJackpot < S(C.spin.jackpotShortGap))) bad('jackpot.short is wrong');
+        this.lastJackpot = step;
+        break;
+      case 'fruitGrow':
+        if (this.fruit.has(ev.id) || this.coins.has(ev.id) || this.cust.has(ev.id)) bad('fruitGrow reuses the id ' + ev.id);
+        if (!sp) bad('a fruit grows without a spin');
+        else {
+          if (step < sp.grow || step > sp.end - 1) bad('fruit grows at step ' + step + ', outside ' + sp.grow + '..' + (sp.end - 1));
+          if (ev.i !== sp.grown++ || ev.n !== sp.total || ev.pulledBy !== sp.by || ev.type !== sp.symbols[ev.reel]) bad('fruitGrow payload is wrong');
+        }
+        if (!this.unlocked[ev.type]) bad('a locked fruit grows: ' + C.fruits[ev.type].id);
+        if (ev.detachStep < step + S(C.spin.minGrow)) bad('a fruit grows for less than minGrow');
+        this.fruit.set(ev.id, { stage: 'grow', type: ev.type, detachStep: ev.detachStep, landStep: -1, x: 0, y: 0 });
+        if (!this.seen[ev.type]) {
+          this.seen[ev.type] = true;
+          if (!next || next.t !== 'discovery' || next.type !== ev.type) bad('no discovery after the first ' + C.fruits[ev.type].id);
+        } else if (next && next.t === 'discovery') bad('a second discovery of ' + C.fruits[ev.type].id);
+        break;
+      case 'discovery':
+        if (!prev || prev.t !== 'fruitGrow' || prev.type !== ev.type || ev.rarity !== C.fruits[ev.type].rarity) bad('discovery without its fruitGrow');
+        break;
+      case 'fruitDetach':
+        f = this.fruit.get(ev.id);
+        if (!f || f.stage !== 'grow') { bad('fruitDetach of a fruit that is not growing'); break; }
+        if (step !== f.detachStep) bad('a fruit detaches at step ' + step + ', promised ' + f.detachStep);
+        if (ev.landStep <= step || ev.type !== f.type) bad('fruitDetach payload is wrong');
+        f.stage = 'fall'; f.landStep = ev.landStep; f.x = ev.x; f.y = ev.y;
+        break;
+      case 'fruitLand':
+        f = this.fruit.get(ev.id);
+        if (!f || f.stage !== 'fall') { bad('fruitLand of a fruit that is not falling'); break; }
+        if (step !== f.landStep) bad('a fruit lands at step ' + step + ', promised ' + f.landStep);
+        if (ev.x !== f.x || ev.y !== f.y) bad('a fruit lands somewhere else than announced');
+        f.stage = 'ground';
+        break;
+      case 'spinEnd':
+        if (!sp || ev.n !== sp.n) { bad('spinEnd without its spin'); break; }
+        if (step !== sp.end) bad('spin ' + sp.n + ' ends at step ' + step + ', scheduled ' + sp.end);
+        if (sp.grown !== sp.total) bad('spin ' + sp.n + ' ends with ' + sp.grown + ' of ' + sp.total + ' fruit grown');
+        if (!sp.result || sp.stops !== 3) bad('spin ' + sp.n + ' ends without all its beats');
+        this.spin = null;
+        break;
+      case 'treePause':
+        if (this.paused) bad('treePause twice');
+        if (!(ev.out > ev.cap) || ev.cap !== eff.groundCap) bad('treePause with ' + ev.out + ' fruit out and cap ' + ev.cap);
+        this.paused = true;
+        break;
+      case 'treeResume':
+        if (!this.paused) bad('treeResume without treePause');
+        this.paused = false;
+        break;
+
+      // ---- collecting and carrying ------------------------------------------------------------
+      case 'fruitCollect':
+        f = this.fruit.get(ev.id); who = ev.who; st = this.stackOf(who);
+        if (!f) bad('fruitCollect of the unknown fruit ' + ev.id);
+        else {
+          if (f.stage !== 'ground') bad('a fruit is collected before it landed (' + f.stage + ')');
+          if (f.type !== ev.type || f.x !== ev.x || f.y !== ev.y) bad('fruitCollect payload differs from the fruit');
+          this.fruit.delete(ev.id);
+        }
+        if (ev.index !== st.length) bad('fruitCollect.index ' + ev.index + ' but the stack holds ' + st.length);
+        st.push(ev.type);
+        if (who === 0) {
+          if (U.dist(s.player.x, s.player.y, ev.x, ev.y) > C.player.pickupRadius + 1e-9) bad('the player picked a fruit up from ' + U.dist(s.player.x, s.player.y, ev.x, ev.y).toFixed(3) + ' u');
+          if (step - this.lastPick[0] < S(C.player.pickupInterval)) bad('the player picked two fruit up ' + (step - this.lastPick[0]) + ' steps apart');
+          this.streak = step - this.lastPick[0] > S(C.player.streakReset) ? 1 : this.streak + 1;
+          if (ev.streak !== this.streak) bad('fruitCollect.streak is ' + ev.streak + ', expected ' + this.streak);
+          if (st.length > eff.stackCap) bad('the player carries ' + st.length + ' > ' + eff.stackCap);
+          if (st.length === s.eff.stackCap && !(next && next.t === 'stackFull' && next.who === 0)) bad('no stackFull when the player\'s stack filled up');
+        } else {
+          cat = s.cats[who - 1];
+          if (!cat || cat.role !== 'hauler') { bad('fruitCollect by ' + who + ', who is no hauler'); break; }
+          if (U.dist(cat.x, cat.y, ev.x, ev.y) > C.cats.hauler.reach + 1e-9) bad('a hauler picked a fruit up from beyond its reach');
+          if (step - this.lastPick[who] < S(C.cats.hauler.pickupInterval)) bad('a hauler picked two fruit up ' + (step - this.lastPick[who]) + ' steps apart');
+          if (ev.streak !== 1) bad('a cat pickup has streak ' + ev.streak);
+          if (st.length > eff.haulerCap) bad('hauler ' + who + ' carries ' + st.length + ' > ' + eff.haulerCap);
+          if (st.length === s.eff.haulerCap && !(next && next.t === 'stackFull' && next.who === who)) bad('no stackFull when a hauler\'s stack filled up');
+        }
+        this.lastPick[who] = step;
+        break;
+      case 'stackFull':
+        if (!prev || prev.t !== 'fruitCollect' || prev.who !== ev.who || ev.cap !== this.stackOf(ev.who).length) bad('stackFull at the wrong moment');
+        break;
+      case 'fruitUnload':
+        who = ev.who; st = this.stackOf(who);
+        if (st.length === 0) { bad('fruitUnload from an empty stack'); break; }
+        if (st.pop() !== ev.type) bad('an unload did not take the TOP of the stack (last in, first out)');
+        if (ev.index !== st.length) bad('fruitUnload.index is wrong');
+        this.stock.push(ev.type);
+        if (ev.stock !== this.stock.length || ev.seq !== this.seq + this.stock.length - 1) bad('fruitUnload stock / seq are wrong');
+        if (this.stock.length > eff.storageCap) bad('the stand holds ' + this.stock.length + ' > ' + eff.storageCap);
+        if (ev.k !== (this.unloadN[who] || 0)) bad('fruitUnload.k is ' + ev.k + ', expected ' + (this.unloadN[who] || 0));
+        this.unloadN[who] = ev.k + 1;
+        if (who === 0) {
+          if (!s.player.inDelivery) bad('the player unloaded outside the delivery zone');
+          if (step - this.lastUnload[0] < S(C.player.unloadInterval)) bad('the player unloaded two fruit ' + (step - this.lastUnload[0]) + ' steps apart');
+        } else {
+          cat = s.cats[who - 1];
+          const slot = C.layout.stand.deliverySlots[cat.n];
+          if (!U.inRect(cat.x, cat.y, C.layout.stand.delivery) || U.dist(cat.x, cat.y, slot.x, slot.y) > C.cats.hauler.reach + 1e-9) bad('a hauler unloaded away from its slot');
+          if (step - this.lastUnload[who] < S(C.cats.hauler.unloadInterval)) bad('a hauler unloaded two fruit ' + (step - this.lastUnload[who]) + ' steps apart');
+        }
+        this.lastUnload[who] = step;
+        if (st.length === 0 && !(next && next.t === 'unloadDone' && next.who === who)) bad('no unloadDone after the unload that emptied a stack');
+        break;
+      case 'unloadDone':
+        if (!prev || prev.t !== 'fruitUnload' || prev.who !== ev.who || this.stackOf(ev.who).length !== 0) bad('unloadDone at the wrong moment');
+        if (ev.n !== this.unloadN[ev.who]) bad('unloadDone.n is ' + ev.n + ', expected ' + this.unloadN[ev.who]);
+        this.unloadN[ev.who] = 0;
+        break;
+      case 'standFull':
+        if (this.stock.length < eff.storageCap) bad('standFull with ' + this.stock.length + ' of ' + eff.storageCap + ' in stock');
+        if (this.stackOf(ev.who).length === 0) bad('standFull for a carrier without fruit');
+        break;
+
+      // ---- customers and sales ------------------------------------------------------------------
+      case 'customerSpawn': {
+        if (this.cust.has(ev.id) || this.fruit.has(ev.id) || this.coins.has(ev.id)) bad('customerSpawn reuses the id ' + ev.id);
+        let waiting = 0;
+        this.cust.forEach(o => { if (o.counter === ev.counter && o.stage !== 'leave') waiting++; });
+        if (waiting >= C.stand.queueMax) bad('a customer arrives at the full queue ' + ev.counter);
+        if (ev.counter >= eff.counters && !s.counters[ev.counter].open) bad('a customer arrives at a closed counter');
+        const lay = C.layout.stand.counters[ev.counter];
+        if (ev.x !== lay.spawn.x || ev.y !== lay.spawn.y || !(ev.look >= 0 && ev.look < C.stand.customerLooks)) bad('customerSpawn payload is wrong');
+        this.cust.set(ev.id, { stage: 'walkIn', counter: ev.counter, n: 0, value: 0, serveStep: -1 });
+        this.spawns[ev.counter].push(step);
+        break;
+      }
+      case 'customerArrive':
+        c = this.cust.get(ev.id);
+        if (!c || c.stage !== 'walkIn' || c.counter !== ev.counter || !(ev.slot >= 0 && ev.slot < C.stand.queueMax)) bad('customerArrive at the wrong moment');
+        else c.stage = 'queue';
+        break;
+      case 'serveStart':
+        c = this.cust.get(ev.id);
+        if (!c) { bad('serveStart of an unknown customer'); break; }
+        if (c.stage === 'serve' && c.n === 0 && step >= c.serveStep + S(C.stand.serviceTime)) { this.emptyServices++; this.serving[c.counter] = -1; }   // a service that ended without fruit: first in line again
+        else if (c.stage !== 'queue') bad('serveStart of a customer in stage ' + c.stage);
+        if (this.serving[ev.counter] !== -1) bad('counter ' + ev.counter + ' serves two customers at once');
+        if (!(ev.n >= 1 && ev.n <= eff.basket && ev.n <= this.stock.length)) bad('serveStart.n is ' + ev.n + ' (basket ' + eff.basket + ', stock ' + this.stock.length + ')');
+        c.stage = 'serve'; c.serveStep = step; this.serving[ev.counter] = ev.id;
+        break;
+      case 'fruitSold':
+        c = this.cust.get(ev.id);
+        if (!c || c.stage !== 'serve') { bad('fruitSold to a customer who is not being served'); this.stock.shift(); this.seq++; break; }
+        if (this.stock.length === 0) { bad('fruitSold from an empty stand'); break; }
+        if (this.stock.shift() !== ev.type) bad('the stand did not sell its OLDEST fruit');
+        if (ev.seq !== this.seq++) bad('fruitSold.seq is wrong');
+        if (ev.value !== C.fruits[ev.type].value || ev.k !== c.n || ev.stock !== this.stock.length || ev.counter !== c.counter) bad('fruitSold payload is wrong');
+        c.n++; c.value += ev.value;
+        if (c.n > eff.basket) bad('a basket holds ' + c.n + ' > ' + eff.basket);
+        if (c.serveStep >= 0 && step >= c.serveStep + S(C.stand.serviceTime)) bad('a fruit is sold after the service time');
+        break;
+      case 'sale':
+        c = this.cust.get(ev.id);
+        if (!c || c.stage !== 'serve') { bad('sale to a customer who is not being served'); break; }
+        if (ev.value !== c.value || ev.n !== c.n || c.n < 1) bad('sale of ' + ev.n + ' fruit for ' + ev.value + ', the basket holds ' + c.n + ' worth ' + c.value);
+        if (c.serveStep >= 0 && step !== c.serveStep + S(C.stand.serviceTime)) bad('a service took ' + (step - c.serveStep) + ' steps');
+        if (this.pendV !== ev.value) bad('a sale of ' + ev.value + ' put coins worth ' + this.pendV + ' on the mat');
+        if (this.pendN !== ev.coinCount || ev.coinCount < C.coins.minPerSale || ev.coinCount > C.coins.maxPerSale || ev.coinCount > ev.value) bad('a sale of ' + ev.value + ' made ' + this.pendN + ' coin objects (coinCount ' + ev.coinCount + ')');
+        this.pendV = 0; this.pendN = 0;
+        c.stage = 'paid'; this.serving[c.counter] = -1;
+        if (!next || next.t !== 'customerLeave' || next.id !== ev.id) bad('sale is not followed by customerLeave');
+        break;
+      case 'customerLeave':
+        c = this.cust.get(ev.id);
+        if (!c || c.stage !== 'paid' || !prev || prev.t !== 'sale') bad('customerLeave without a sale');
+        if (c) c.stage = 'leave';
+        break;
+      case 'customerGone':
+        c = this.cust.get(ev.id);
+        if (!c || c.stage !== 'leave') bad('customerGone of a customer who has not left');
+        this.cust.delete(ev.id);
+        break;
+
+      // ---- coins ---------------------------------------------------------------------------------
+      case 'coinSpawn': {
+        if (this.coins.has(ev.id) || this.fruit.has(ev.id) || this.cust.has(ev.id)) bad('coinSpawn reuses the id ' + ev.id);
+        if (this.coins.size >= C.coins.maxObjects) bad('coin object number ' + (this.coins.size + 1));
+        const m = C.layout.stand.mat, edge = 0.2 - 1e-9;
+        if (!(ev.value >= 1) || Math.floor(ev.value) !== ev.value || ev.kind !== kindOf(ev.value)) bad('coinSpawn value / kind are wrong');
+        if (ev.x < m.x0 + edge || ev.x > m.x1 - edge || ev.y < m.y0 + edge || ev.y > m.y1 - edge) bad('a coin lies outside the mat (or on its edge)');
+        this.coins.set(ev.id, ev.value); this.matSum += ev.value; this.pendV += ev.value; this.pendN++;
+        break;
+      }
+      case 'coinMerge':
+        if (!this.coins.has(ev.id)) { bad('coinMerge into an unknown coin object'); break; }
+        if (this.coins.size < C.coins.maxObjects) bad('coinMerge although only ' + this.coins.size + ' coin objects lie on the mat');
+        if (ev.value !== this.coins.get(ev.id) + ev.add || !(ev.add >= 1) || ev.kind !== kindOf(ev.value)) bad('coinMerge payload is wrong');
+        this.coins.set(ev.id, ev.value); this.matSum += ev.add; this.pendV += ev.add; this.pendN++;
+        break;
+      case 'coinsCollect':
+        sum = 0;
+        for (const co of ev.coins) { sum += co.value; if (this.coins.get(co.id) !== co.value || co.kind !== kindOf(co.value)) bad('coinsCollect lists a coin that is not on the mat like that'); }
+        if (ev.coins.length !== this.coins.size || sum !== ev.amount || ev.amount !== this.matSum || !(ev.amount > 0)) bad('coinsCollect of ' + ev.amount + ' but the mat held ' + this.matSum);
+        this.balance += ev.amount;
+        if (ev.balance !== this.balance) bad('coinsCollect.balance is ' + ev.balance + ', expected ' + this.balance);
+        this.coins.clear(); this.matSum = 0;
+        if (ev.who === 0) { if (!s.player.onMat) bad('the player collected coins without standing on the mat'); }
+        else if (!s.cats[ev.who - 1] || s.cats[ev.who - 1].role !== 'cashier') bad('coins collected by ' + ev.who + ', who is not the Cashier Cat');
+        break;
+
+      // ---- pads, upgrades, cats ---------------------------------------------------------------------
+      case 'padOpen':
+        P = this.pads[ev.pad];
+        if (ev.first !== !P.everOpen) bad('padOpen.first is wrong for pad ' + ev.pad);
+        if (C.purchases[ev.purchase].padIndex !== ev.pad || ev.cost !== C.purchases[ev.purchase].cost || ev.level !== C.purchases[ev.purchase].level || ev.level !== P.level + 1) bad('padOpen payload is wrong');
+        P.everOpen = true; P.open = true;
+        break;
+      case 'padSink':
+        P = this.pads[ev.pad];
+        if (ev.done !== (P.level === C.pads[ev.pad].levels)) bad('padSink.done is wrong for pad ' + ev.pad);
+        P.open = false;
+        break;
+      case 'padDwellStart':
+        P = this.pads[ev.pad];
+        if (P.dwellStart >= 0 || !P.open || s.player.onPad !== ev.pad || this.balance < s.pads[ev.pad].cost) bad('padDwellStart at the wrong moment');
+        P.dwellStart = step;
+        break;
+      case 'padDwellCancel':
+        P = this.pads[ev.pad];
+        if (P.dwellStart < 0) bad('padDwellCancel without a dwell');
+        P.dwellStart = -1;
+        break;
+      case 'padPay':
+        P = this.pads[ev.pad];
+        if (P.dwellStart < 0 || step - P.dwellStart !== S(C.padRules.dwell) - 1) bad('padPay after a dwell of ' + (P.dwellStart < 0 ? 'nothing' : step - P.dwellStart + 1) + ' steps');
+        if (ev.cost !== C.purchases[ev.purchase].cost || C.purchases[ev.purchase].padIndex !== ev.pad || ev.streamSteps !== S(C.padRules.payStream)) bad('padPay payload is wrong');
+        this.balance -= ev.cost;
+        if (this.balance < 0 || ev.balance !== this.balance) bad('padPay leaves a balance of ' + ev.balance + ', expected ' + this.balance);
+        P.dwellStart = -1; P.doneStep = step + ev.streamSteps; P.paying = ev.purchase; P.open = false;
+        break;
+      case 'purchase':
+        P = this.pads[ev.pad];
+        if (P.doneStep !== step || P.paying !== ev.purchase) bad('purchase ' + ev.purchase + ' applies at step ' + step + ', paid for step ' + P.doneStep);
+        if (ev.count !== ++this.count || ev.level !== ++P.level || ev.cost !== C.purchases[ev.purchase].cost) bad('purchase payload is wrong');
+        P.doneStep = -1; P.paying = -1;
+        if (!next || next.t !== 'upgrade' || next.pad !== ev.pad || next.level !== ev.level) bad('purchase is not followed by its upgrade');
+        if (C.pads[ev.pad].id === 'biggerStand') bigStandNow = true;
+        break;
+      case 'upgrade':
+        if (!prev || prev.t !== 'purchase') bad('upgrade without purchase right before it');
+        if (Object.keys(ev.changes).length === 0) bad('upgrade of pad ' + ev.pad + ' changes nothing');
+        for (const k in ev.changes) if (ev.changes[k][1] !== s.eff[k] || ev.changes[k][0] !== eff[k]) bad('upgrade.changes.' + k + ' is wrong');
+        break;
+      case 'catHired':
+        if (ev.cat !== ++this.cats || !s.cats[ev.cat - 1] || s.cats[ev.cat - 1].role !== ev.role) bad('catHired payload is wrong');
+        if (ev.x !== C.layout.catHouse.door.x || ev.y !== C.layout.catHouse.door.y) bad('a cat does not appear at the cat-house door');
+        this.catState[ev.cat] = 'intro'; this.stacks[ev.cat] = []; this.unloadN[ev.cat] = 0; this.lastPick[ev.cat] = -99999; this.lastUnload[ev.cat] = -99999;
+        break;
+      case 'catState': {
+        if (this.catState[ev.cat] !== ev.prev) bad('catState of cat ' + ev.cat + ': prev ' + ev.prev + ', but it was ' + this.catState[ev.cat]);
+        const en = F.Events.ENUMS, list = ev.role === 'hauler' ? en.haulerState : (ev.role === 'lever' ? en.leverState : en.cashierState);
+        if (list.indexOf(ev.state) < 0 || ev.state === ev.prev) bad('cat ' + ev.cat + ' (' + ev.role + ') enters the state ' + ev.state);
+        this.catState[ev.cat] = ev.state;
+        break;
+      }
+      case 'fruitUnlock':
+        if (this.unlocked[ev.type]) bad(C.fruits[ev.type].id + ' is unlocked twice');
+        if (ev.rarity !== C.fruits[ev.type].rarity || C.fruits[ev.type].unlock.by !== ev.reason) bad('fruitUnlock payload is wrong');
+        this.unlocked[ev.type] = true;
+        break;
+
+      // ---- meta ----------------------------------------------------------------------------------------
+      case 'milestone':
+        if (this.ms[ev.name]) bad('milestone ' + ev.name + ' fires twice');
+        if (ev.step !== step || s.stats.milestones[ev.name] !== step) bad('milestone ' + ev.name + ' carries the wrong step');
+        this.ms[ev.name] = true;
+        break;
+      case 'guide':
+        if (ev.kind === this.guide.kind && ev.pad === this.guide.pad && ev.on === this.guide.on) bad('a guide event without a change');
+        if (ev.kind !== s.guide.kind || ev.pad !== s.guide.pad || ev.on !== s.guide.on || ev.x !== s.guide.x || ev.y !== s.guide.y) bad('the guide event differs from state.guide');
+        this.guide.kind = ev.kind; this.guide.pad = ev.pad; this.guide.on = ev.on;
+        break;
+      case 'finaleStart':
+        if (this.finaleStep >= 0) bad('finaleStart twice');
+        if (!events.some(x => x.t === 'purchase' && x.purchase === C.purchases.length - 1)) bad('finaleStart without the Golden Tree purchase');
+        this.finaleStep = step;
+        break;
+      case 'finaleCard':
+        if (this.card || this.finaleStep < 0 || step !== this.finaleStep + S(C.finale.show)) bad('finaleCard at step ' + step + ', the finale started at ' + this.finaleStep);
+        this.card = true;
+        break;
+    }
+  }
+
+  // ---- after the step: nothing changed without its event --------------------------------------------
+  if (this.pendN !== 0) { bad('coin objects appeared without a sale'); this.pendN = 0; this.pendV = 0; }
+  if (this.balance !== s.balance) { bad('the balance is ' + s.balance + ' but coinsCollect / padPay events add up to ' + this.balance); this.balance = s.balance; }
+  if (this.matSum !== s.matValue || this.coins.size !== s.coinsAlive) { bad('the mat holds ' + s.matValue + ' in ' + s.coinsAlive + ' objects, the coin events add up to ' + this.matSum + ' in ' + this.coins.size); }
+  if (this.stock.length !== s.stand.stock.length || this.seq !== s.stand.seq) bad('the stand holds ' + s.stand.stock.length + ' (seq ' + s.stand.seq + '), the events say ' + this.stock.length + ' (seq ' + this.seq + ')');
+  if (this.stacks[0].length !== s.player.stack.length) bad('the player carries ' + s.player.stack.length + ', the events say ' + this.stacks[0].length);
+  if (this.fruit.size !== s.fruitsAlive) bad(s.fruitsAlive + ' fruit objects, the events say ' + this.fruit.size);
+  if (this.cust.size !== s.customersAlive) bad(s.customersAlive + ' customers, the events say ' + this.cust.size);
+  if (!!this.spin !== s.spin.active) bad('spin.active is ' + s.spin.active + ', the events say ' + !!this.spin);
+  if (this.paused !== s.tree.paused) bad('tree.paused is ' + s.tree.paused + ', the events say ' + this.paused);
+  if (this.guide.kind !== s.guide.kind || this.guide.pad !== s.guide.pad || this.guide.on !== s.guide.on) { bad('the guide changed to ' + s.guide.kind + ' without an event'); this.guide.kind = s.guide.kind; this.guide.pad = s.guide.pad; this.guide.on = s.guide.on; }
+  if (this.count !== s.boughtCount) { bad('boughtCount is ' + s.boughtCount + ', the purchase events say ' + this.count); this.count = s.boughtCount; }
+  if (!s.player.inDelivery) this.unloadN[0] = 0;
+  if (this.unloadN[0] !== s.player.unloadN) bad('player.unloadN is ' + s.player.unloadN + ', expected ' + this.unloadN[0]);
+
+  // ---- bodies: speed limits, solids, bounds ----------------------------------------------------------
+  const p = s.player, W = C.layout.walk, eps = 1e-9, skip = this.skipSolids || bigStandNow;
+  const clear = (o, r, so) => { const cx = U.clamp(o.x, so.x, so.x + so.w), cy = U.clamp(o.y, so.y, so.y + so.h); return U.dist(o.x, o.y, cx, cy) >= r - 1e-6; };
+  if (!skip) {
+    if (U.dist(p.px, p.py, p.x, p.y) > eff.playerSpeed * C.sim.dt + eps) bad('the player moved ' + U.dist(p.px, p.py, p.x, p.y).toFixed(4) + ' u in one step');
+    if (!clear(p, C.player.radius, C.layout.tree.solid)) bad('the player is inside the trunk');
+    if (!clear(p, C.player.radius, s.eff.standSolid)) bad('the player is inside the stand');
+  }
+  for (const cat of s.cats) {
+    if (this.stacks[cat.id].length !== cat.stack.length) bad('cat ' + cat.id + ' carries ' + cat.stack.length + ', the events say ' + this.stacks[cat.id].length);
+    if (this.catState[cat.id] !== cat.state) { bad('cat ' + cat.id + ' is in the state ' + cat.state + ' without a catState event (was ' + this.catState[cat.id] + ')'); this.catState[cat.id] = cat.state; }
+    if (cat.state !== 'unload' && cat.state !== 'wait') this.unloadN[cat.id] = 0;
+    if (this.unloadN[cat.id] !== cat.unloadN) bad('cat ' + cat.id + '.unloadN is ' + cat.unloadN + ', expected ' + this.unloadN[cat.id]);
+    const moved = U.dist(cat.px, cat.py, cat.x, cat.y);
+    if (cat.state === 'intro') { if (moved > C.cats.introSpeed * C.sim.dt + eps) bad('cat ' + cat.id + ' walks out too fast'); continue; }
+    if (cat.role !== 'hauler') { if (moved > C.cats.introSpeed * C.sim.dt + eps) bad('cat ' + cat.id + ' (' + cat.role + ') moved at its post'); continue; }
+    if (skip) continue;
+    if (moved > Math.max(eff.haulerSpeed, C.cats.introSpeed) * C.sim.dt + eps) bad('hauler ' + cat.id + ' moved ' + moved.toFixed(4) + ' u in one step');
+    if (cat.x < W.x0 - eps || cat.x > W.x1 + eps || cat.y < W.y0 - eps || cat.y > W.y1 + eps) bad('hauler ' + cat.id + ' is outside the walkable area');
+    if (!clear(cat, C.cats.hauler.radius, C.layout.tree.solid) || !clear(cat, C.cats.hauler.radius, s.eff.standSolid)) bad('hauler ' + cat.id + ' is inside a solid');
+    // (a cat that was already napping / waiting when this step began stands still)
+    if ((cat.state === 'wait' || cat.state === 'nap' || cat.state === 'unload') && (this.wasState[cat.id] === 'wait' || this.wasState[cat.id] === 'nap' || this.wasState[cat.id] === 'unload') && moved > eps) bad('hauler ' + cat.id + ' moves while it should ' + cat.state);
+  }
+  for (const cat of s.cats) this.wasState[cat.id] = cat.state;
+  for (const cu of s.customers) {
+    if (cu.alive && U.dist(cu.px, cu.py, cu.x, cu.y) > C.stand.customerSpeed * C.sim.dt + eps) bad('customer ' + cu.id + ' moved too fast');
+    if (cu.alive && cu.y < C.world.yardH) bad('customer ' + cu.id + ' is in the yard');
+  }
+  this.skipSolids = bigStandNow;          // the stand grew at the end of this step: bodies are pushed out in the next one
+  this.eff = s.eff;
+};
+
+/**
+ * A game with the auditor attached, in its own fresh namespace.
+ *   o.seed, o.save            passed to Sim.create
+ *   o.tweak(C)                changes the CONFIG of this namespace before the game is created
+ *   o.keep                    false: do not keep the event log (long runs)
+ * W.step(input) runs one step: validates every event, audits it, runs Sim.check.
+ */
+function world(o) {
+  o = o || {};
+  const F = load();
+  if (o.tweak) { o.tweak(F.CONFIG); F.CONFIG.applyCostFactor(); }
+  const s = F.Sim.create({ seed: o.seed == null ? 1 : o.seed, save: o.save });
+  const W = { F, C: F.CONFIG, U: F.util, S: F.util.steps, s, problems: [], log: [], keep: o.keep !== false, checkEvery: 1, zero: { x: 0, y: 0 } };
+  W.note = m => { if (W.problems.length < 6) W.problems.push('step ' + s.step + ': ' + m); };
+  W.aud = new Auditor(F, s, W.note);
+  W.check = () => { const c = F.Sim.check(s); if (c.length) W.note(c[0]); return c.length === 0; };
+  W.check();
+  W.step = input => {
+    const evs = F.Sim.step(s, input || W.zero);
+    for (let i = 0; i < evs.length; i++) {
+      const bad = F.Events.validate(evs[i]);
+      if (bad) W.note(bad);
+      if (W.keep) W.log.push({ step: s.step, ev: evs[i] });
+    }
+    W.aud.step(evs);
+    if (W.checkEvery === 1 || s.step % W.checkEvery === 0) W.check();
+    return evs;
+  };
+  /** n steps. input: a vector, null, or a function (i, W) -> vector. each(evs, W) may return true to stop. */
+  W.run = (n, input, each) => {
+    for (let i = 0; i < n; i++) {
+      const evs = W.step(typeof input === 'function' ? input(i, W) : input);
+      if (each && each(evs, W) === true) return i + 1;
+      if (W.problems.length >= 6) return i + 1;
+    }
+    return n;
+  };
+  /** Steps until one of the events of a step has the type t (and passes pred). Returns that event or null. */
+  W.untilEvent = (t, max, input, pred) => {
+    for (let i = 0; i < max; i++) {
+      const evs = W.step(typeof input === 'function' ? input(i, W) : input);
+      for (const ev of evs) if (ev.t === t && (!pred || pred(ev))) return ev;
+      if (W.problems.length >= 6) return null;
+    }
+    return null;
+  };
+  W.until = (pred, max, input) => {
+    for (let i = 0; i < max; i++) { W.step(typeof input === 'function' ? input(i, W) : input); if (pred(W)) return true; if (W.problems.length >= 6) return false; }
+    return false;
+  };
+  /** Puts the player somewhere (a test's teleport: the zone flags follow in the next step). */
+  W.put = (x, y) => { const p = s.player; p.x = p.px = x; p.y = p.py = y; p.vx = p.vy = 0; };
+  W.putOn = name => {
+    const L = W.C.layout;
+    if (name === 'spot') W.put(L.spinSpot.x, L.spinSpot.y);
+    else if (name === 'delivery') W.put(L.stand.deliveryPoint.x, L.stand.deliveryPoint.y);
+    else if (name === 'mat') W.put(L.stand.matPoint.x, L.stand.matPoint.y);
+    else if (name === 'away') W.put(0.6, 11.3);                      // a corner where nothing happens
+    else { const pad = s.pads[W.C.padIndex[name]]; W.put(pad.x, pad.y); }
+  };
+  /** Moves a fruit that lies on the ground (test set-up). */
+  W.moveFruit = (f, x, y) => { f.x = x; f.y = y; const m = W.aud.fruit.get(f.id); if (m) { m.x = x; m.y = y; } };
+  W.ground = () => s.fruits.filter(f => f.alive && f.state === 'ground');
+  W.events = t => W.log.filter(r => r.ev.t === t);
+  W.count = t => { let n = 0; for (const r of W.log) if (r.ev.t === t) n++; return n; };
+  W.grant = n => { F.Sim.grant(s, n); W.aud.balance = s.balance; };
+  W.done = name => ok(W.problems.length === 0, name + ': ' + W.problems[0]);
+  return W;
+}
+
+/** A save object: purchases given as { padId: level } and / or first: n (the first n purchases of the list). */
+function mkSave(o) {
+  o = o || {};
+  const lv = o.levels || {}, bought = C.purchases.map((p, i) => i < (o.first || 0) || (lv[p.pad] || 0) >= p.level);
+  return { v: 1, balance: o.balance || 0, bought, unlocked: [], seen: [], stock: o.stock || [], step: o.step || 0,
+           coinsEarned: o.coinsEarned || 0, sold: [], spins: o.spins == null ? 40 : o.spins, jackpots: o.jackpots == null ? 1 : o.jackpots, pairs: 0 };
+}
+
+/** The open set of GDD §10 "Order", written out independently of sim.js. bought: [25] bool. */
+function expectedOpen(bought, firstCoins) {
+  const open = [], n = bought.filter(Boolean).length, last = C.purchases.length - 1;
+  if (!firstCoins) return open;
+  if (n === 0) return [0];
+  for (let i = 0; i < C.purchases.length && open.length < C.padRules.openAtOnce; i++) {
+    if (bought[i]) continue;
+    const pu = C.purchases[i];
+    if (pu.level > 1 && !bought[C.purchases.findIndex(q => q.pad === pu.pad && q.level === pu.level - 1)]) continue;
+    if (i === last && n < last) continue;
+    open.push(i);
+  }
+  return open;
+}
+
+// ===========================================================================
+// 5. the rules, one family at a time
+// ===========================================================================
+const FAMILIES = [];
+function family(name, fn) { FAMILIES.push({ name, fn }); }
+
+function runRules() {
+  section('5. the rules, one family at a time');
+  const filter = typeof args.family === 'string' ? args.family : '';
+  for (const f of FAMILIES) {
+    if (filter && f.name.indexOf(filter) < 0) continue;
+    const before = failures, t0 = Date.now();
+    try { f.fn(); }
+    catch (e) { ok(false, f.name + ' threw: ' + (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e)); }
+    console.log('  ' + (failures === before ? 'ok  ' : 'FAIL') + '  ' + f.name + '  (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');
+  }
+}
+
+// A parked player that takes every fruit the moment it lands, so that thousands of spins can run
+// without the ground cap getting in the way (test-only numbers, set in the game's own namespace).
+function hoover(K) { K.player.stackCap = [1e9, 1e9, 1e9]; K.player.pickupRadius = 100; K.player.pickupInterval = 0.001; }
+function sigma4(p, n) { return 4 * Math.sqrt(p * (1 - p) / n); }           // tolerance: four standard deviations
+function pct(x) { return (x * 100).toFixed(1) + ' %'; }
+
+family('slot outcomes: odds before and after Lucky Clover, rarity weights, payout 3q / 5q / 12q', function () {
+  /** n spins by a parked player; returns what was rolled at every lever pull. */
+  function spins(levels, n, seed) {
+    const W = world({ seed, tweak: hoover, save: mkSave({ levels }), keep: false });
+    W.checkEvery = 499;
+    W.putOn('spot');
+    const out = [];
+    W.run(n * W.s.eff.cycleSteps + 2, null, evs => {
+      for (const ev of evs) if (ev.t === 'spinStart') {
+        const sp = W.s.spin, per = {};
+        for (const d of sp.drops) per[d.reel + ':' + d.type] = (per[d.reel + ':' + d.type] || 0) + 1;
+        out.push({ outcome: sp.outcome, sym: sp.symbols.slice(), mult: sp.mult.slice(), match: sp.match.slice(), scripted: sp.scripted, total: sp.total, tease: sp.tease, per });
+      }
+    });
+    W.done('thousands of spins with ' + JSON.stringify(levels));
+    return { out, eff: W.s.eff, unlocked: W.s.unlocked };
+  }
+  function examine(tag, levels, n, seed) {
+    const r = spins(levels, n, seed), out = r.out, q = r.eff.q, N = out.length;
+    ok(N >= n, tag + ': ' + N + ' spins ran');
+    // --- every single result has the promised shape and pays the promised fruit
+    let shape = 0, pay = 0, locked = 0, tease = 0, script = 0;
+    const cnt = { standard: 0, pair: 0, jackpot: 0 }, byRarity = [0, 0, 0, 0, 0], byFruit = C.fruits.map(() => 0), oddReel = [0, 0, 0];
+    let picks = 0, teased = 0;
+    for (const o of out) {
+      const [a, b, c] = o.sym, eq = (a === b ? 1 : 0) + (b === c ? 1 : 0) + (a === c ? 1 : 0);
+      const want = o.outcome === 'standard' ? 0 : (o.outcome === 'pair' ? 1 : 3);
+      let good = eq === want;
+      for (let i = 0; i < 3; i++) {
+        const twins = o.sym.filter(t => t === o.sym[i]).length, m = twins === 1 ? C.slot.multSingle : (twins === 2 ? C.slot.multPair : C.slot.multTriple);
+        if (o.mult[i] !== m || o.match[i] !== (twins > 1)) good = false;
+        if (o.per[i + ':' + o.sym[i]] !== q * m) pay++;
+        if (!r.unlocked[o.sym[i]] || C.fruits[o.sym[i]].rarity >= r.eff.rarities) locked++;
+      }
+      if (Object.keys(o.per).length !== 3) pay++;
+      const total = o.outcome === 'standard' ? 3 * q : (o.outcome === 'pair' ? 5 * q : 12 * q);
+      if (o.total !== total) pay++;
+      if (!good) shape++;
+      if (o.tease !== (a === b)) tease++;
+      if (o.scripted !== '') { script++; continue; }
+      cnt[o.outcome]++;
+      if (o.outcome !== 'standard') {                     // the matched fruit is one free roll by rarity weight
+        const m = a === b ? a : c;
+        byRarity[C.fruits[m].rarity]++; byFruit[m]++; picks++;
+      }
+      if (o.outcome === 'pair') { oddReel[a === b ? 2 : (a === c ? 1 : 0)]++; if (a === b) teased++; }
+    }
+    ok(shape === 0, tag + ': standard = 3 different, pair = 2 equal + 1 other, jackpot = 3 equal, with mult 1 / 2 / 4 (' + shape + ' wrong)');
+    ok(pay === 0, tag + ': every reel pays q x mult fruit of its own symbol; totals 3q / 5q / 12q with q = ' + q + ' (' + pay + ' wrong)');
+    ok(locked === 0, tag + ': only unlocked fruit of unlocked rarities are rolled (' + locked + ' wrong)');
+    ok(tease === 0, tag + ': tease exactly when reels 1 and 2 match');
+    ok(script === 0, tag + ': no scripted spin after spin 40 without a New Fruits purchase');
+    // --- the shares
+    const M = cnt.standard + cnt.pair + cnt.jackpot, pJ = r.eff.oddsJackpot, pP = r.eff.oddsPair, pS = 1 - pJ - pP;
+    const line = 'jackpot ' + pct(cnt.jackpot / M) + ' (' + pct(pJ) + ' +- ' + pct(sigma4(pJ, M)) + '), pair ' + pct(cnt.pair / M) + ' (' + pct(pP) + ' +- ' + pct(sigma4(pP, M)) +
+      '), standard ' + pct(cnt.standard / M) + ' (' + pct(pS) + ' +- ' + pct(sigma4(pS, M)) + ')';
+    console.log('      ' + tag + ', ' + M + ' spins: ' + line);
+    ok(Math.abs(cnt.jackpot / M - pJ) <= sigma4(pJ, M) && Math.abs(cnt.pair / M - pP) <= sigma4(pP, M) && Math.abs(cnt.standard / M - pS) <= sigma4(pS, M), tag + ': outcome shares match the odds: ' + line);
+    let wsum = 0;
+    for (let i = 0; i < r.eff.rarities; i++) wsum += C.rarities[i].weight;
+    const rar = [];
+    let rarOk = true, uniOk = true;
+    for (let i = 0; i < 5; i++) {
+      const p = i < r.eff.rarities ? C.rarities[i].weight / wsum : 0, got = byRarity[i] / picks;
+      rar.push(C.rarities[i].id + ' ' + pct(got) + ' (' + pct(p) + ')');
+      if (Math.abs(got - p) > sigma4(p, picks) + 1e-12) rarOk = false;
+      if (byRarity[i] < 200) continue;
+      const list = C.fruitsByRarity[i].filter(t => r.unlocked[t]);
+      for (const t of list) if (Math.abs(byFruit[t] / byRarity[i] - 1 / list.length) > sigma4(1 / list.length, byRarity[i])) uniOk = false;
+    }
+    console.log('      ' + tag + ', ' + picks + ' matched fruit by rarity: ' + rar.join(', ') + '  (tolerance 4 sigma)');
+    ok(rarOk, tag + ': rarity shares follow the weights among the unlocked rarities: ' + rar.join(', '));
+    ok(uniOk, tag + ': inside a rarity every unlocked fruit is equally likely');
+    const third = sigma4(1 / 3, cnt.pair);
+    ok(oddReel.every(v => Math.abs(v / cnt.pair - 1 / 3) <= third), tag + ': the odd fruit of a Pair sits on a random reel (' + oddReel.map(v => pct(v / cnt.pair)).join(', ') + ')');
+    ok(Math.abs(teased / cnt.pair - 1 / 3) <= third, tag + ': a third of the Pairs tease (' + pct(teased / cnt.pair) + ')');
+  }
+  examine('all fruit, q 3', { oiledReels: 3, newFruits: 4, bushierTree: 2 }, 6000, 101);
+  examine('all fruit, q 3, Lucky Clover', { oiledReels: 3, newFruits: 4, bushierTree: 2, luckyClover: 1 }, 6000, 102);
+  examine('three rarities, q 2', { oiledReels: 3, newFruits: 2, bushierTree: 1 }, 2000, 103);
+  examine('commons only, q 1', { oiledReels: 3 }, 1500, 104);
+});
+
+family('scripted moments: spin 1 a Pair, a Jackpot by spin 12, Plum at spin 8 and Lemon at spin 20, the New Fruits Pair', function () {
+  // ---- spin 1 is a Pair, on every seed
+  let pairs = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const W = world({ seed, keep: false });
+    W.putOn('spot'); W.step();
+    const sp = W.s.spin, eq = (sp.symbols[0] === sp.symbols[1] ? 1 : 0) + (sp.symbols[1] === sp.symbols[2] ? 1 : 0) + (sp.symbols[0] === sp.symbols[2] ? 1 : 0);
+    if (sp.active && sp.n === 1 && sp.leverStep === 1 && sp.outcome === 'pair' && sp.scripted === 'firstPair' && eq === 1 && sp.total === 5) pairs++;
+  }
+  ok(pairs === 60, 'spin 1 starts in the very step the player stands on the spot and is a Pair (5 fruit) on 60 of 60 seeds (got ' + pairs + ')');
+
+  // ---- a Jackpot by spin 12 at the latest; the pity Jackpot only when none came before
+  let pity = 0, early = 0, wrong = 0, late = 0;
+  for (let seed = 1; seed <= 80; seed++) {
+    const W = world({ seed, tweak: hoover, keep: false });
+    W.checkEvery = 20;
+    W.putOn('spot');
+    let before = 0, script12 = null, out12 = null;
+    W.run(12 * W.s.eff.cycleSteps, null, evs => {
+      for (const ev of evs) {
+        if (ev.t === 'spinStart' && ev.n === 12) { script12 = W.s.spin.scripted; out12 = W.s.spin.outcome; }
+        if (ev.t === 'jackpot' && ev.n < 12) before++;
+      }
+    });
+    if (W.problems.length) wrong++;
+    if (before === 0) { pity++; if (script12 !== 'pityJackpot' || out12 !== 'jackpot') wrong++; }
+    else { early++; if (script12 === 'pityJackpot') wrong++; }
+    if (!W.s.flags.jackpotSeen || W.s.stats.milestones.firstJackpot < 0 || W.s.stats.milestones.firstJackpot > 12 * W.s.eff.cycleSteps) late++;
+  }
+  ok(wrong === 0 && late === 0, 'a Jackpot has shown by spin 12 on 80 of 80 seeds; spin 12 is the pity Jackpot exactly when none came before (' + wrong + ' wrong, ' + late + ' late)');
+  ok(pity >= 20 && early >= 10, 'both cases occurred: ' + pity + ' seeds needed the pity Jackpot, ' + early + ' had one earlier');
+
+  // ---- Plum joins at spin 8, Lemon at spin 20, before that spin is rolled
+  (function () {
+    const W = world({ seed: 7, tweak: hoover });
+    W.putOn('spot');
+    W.run(21 * W.s.eff.cycleSteps);
+    const un = W.events('fruitUnlock'), st = W.events('spinStart'), plum = C.fruitIndex.plum, lemon = C.fruitIndex.lemon;
+    const at = n => st.find(r => r.ev.n === n).step;
+    ok(un.length === 2 && un[0].ev.type === plum && un[0].step === at(8) && un[1].ev.type === lemon && un[1].step === at(20) && un.every(r => r.ev.reason === 'spin'),
+      'Plum unlocks in the step of lever pull 8 and Lemon in that of pull 20 (' + un.map(r => C.fruits[r.ev.type].id + '@' + r.step).join(', ') + ')');
+    const order = W.log.filter(r => r.step === at(8)).map(r => r.ev.t);
+    ok(order.indexOf('fruitUnlock') >= 0 && order.indexOf('fruitUnlock') < order.indexOf('spinStart'), 'the unlock comes before the spin is rolled');
+    const grown = W.events('fruitGrow');
+    ok(!grown.some(r => (r.ev.type === plum && r.step < at(8)) || (r.ev.type === lemon && r.step < at(20))), 'no Plum before spin 8, no Lemon before spin 20');
+    W.done('20 spins from a new game');
+  })();
+
+  // ---- the first spin after each New Fruits purchase is a Pair of the new rarity
+  const matched = sp => sp.symbols[sp.match.indexOf(true)];
+  for (let L = 1; L <= 4; L++) {
+    const k = C.purchases.findIndex(p => p.pad === 'newFruits' && p.level === L);
+    const W = world({ seed: 50 + L, save: mkSave({ first: k, balance: 5000 }) });
+    W.putOn('newFruits');
+    const pu = W.untilEvent('purchase', 300), applied = W.s.step;
+    ok(pu && pu.purchase === k && W.s.flags.pairRarity === L, 'New Fruits ' + L + ' applies and arms the showcase Pair');
+    const unl = W.log.filter(r => r.step === applied && r.ev.t === 'fruitUnlock');
+    ok(unl.length === C.fruitsByRarity[L].length && unl.every(r => r.ev.rarity === L && r.ev.reason === 'newFruits'), 'New Fruits ' + L + ' unlocks the ' + C.fruitsByRarity[L].length + ' fruit of rarity ' + L);
+    const names = W.log.filter(r => r.step === applied).map(r => r.ev.t);
+    ok(names.indexOf('purchase') < names.indexOf('upgrade') && names.indexOf('upgrade') < names.indexOf('fruitUnlock'), 'purchase, upgrade, then fruitUnlock, in one step');
+    W.putOn('spot');
+    const first = W.untilEvent('spinStart', 600);
+    const sp = W.s.spin;
+    ok(first && sp.scripted === 'newFruits' && sp.outcome === 'pair' && C.fruits[matched(sp)].rarity === L && W.s.flags.pairRarity === -1,
+      'the first lever pull after New Fruits ' + L + ' is a Pair of a rarity-' + L + ' fruit (got ' + sp.outcome + ' / ' + sp.scripted + ' of ' + C.fruits[matched(sp)].id + ')');
+    const second = W.untilEvent('spinStart', 600);
+    ok(second && W.s.spin.scripted === '', 'the spin after it is rolled by the odds again');
+    W.done('New Fruits ' + L + ' showcase');
+  }
+  // ---- ... and it is not lost when another script takes the next spin
+  [['firstPair', 0, 1], ['pityJackpot', 11, 12]].forEach(([script, spinsDone, n]) => {
+    const W = world({ seed: 77, save: mkSave({ first: 2, balance: 1000, spins: spinsDone, jackpots: 0 }) });
+    W.putOn('newFruits');
+    W.untilEvent('purchase', 300);
+    W.putOn('spot');
+    W.untilEvent('spinStart', 600);
+    const s1 = W.s.spin.scripted, n1 = W.s.spin.n, kept = W.s.flags.pairRarity;
+    W.untilEvent('spinStart', 600);
+    const sp = W.s.spin;
+    ok(n1 === n && s1 === script && kept === 1 && sp.scripted === 'newFruits' && sp.outcome === 'pair' && C.fruits[matched(sp)].rarity === 1,
+      'spin ' + n + ' is taken by ' + script + ', the New Fruits Pair follows on the next spin (' + s1 + ', then ' + sp.scripted + ')');
+    W.done('New Fruits before spin ' + n);
+  });
+});
+
+family('spin cycle: every Oiled Reels level, the Lever Cat stretch, who pulls is decided at the lever pull', function () {
+  const noCap = K => { K.spin.groundCap = [1e9, 1e9, 1e9]; };
+  for (let lv = 0; lv <= 3; lv++) {
+    const cyc = U.steps(C.spin.cycle[lv]), cat = U.steps(C.spin.cycle[lv] * C.spin.catStretch);
+    // the player on the spot: back-to-back spins exactly one cycle apart
+    let W = world({ seed: 10 + lv, tweak: hoover, save: mkSave({ levels: { oiledReels: lv } }) });
+    W.putOn('spot'); W.run(cyc * 6 + 3);
+    let st = W.events('spinStart'), en = W.events('spinEnd');
+    ok(st.length === 7 && st[0].step === 1 && st.every((r, i) => r.ev.by === 'player' && r.ev.stretch === 1 && r.ev.cycleSteps === cyc && (i === 0 || r.step - st[i - 1].step === cyc)),
+      'Oiled Reels ' + lv + ': player spins are ' + cyc + ' steps (' + C.spin.cycle[lv] + ' s) long and follow each other without a gap (' + st.map(r => r.step).join(' ') + ')');
+    ok(en.length === 6 && en.every((r, i) => r.step === st[i].step + cyc && r.step === st[i + 1].step), 'Oiled Reels ' + lv + ': spinEnd and the next spinStart share one step');
+    W.done('Oiled Reels ' + lv + ', player pulls');
+    // the Lever Cat alone: everything x1.5
+    W = world({ seed: 20 + lv, tweak: noCap, save: mkSave({ levels: { oiledReels: lv, leverCat: 1 } }) });
+    W.putOn('away'); W.run(cat * 5 + 3);
+    st = W.events('spinStart');
+    ok(st.length === 6 && st[0].step === 1 && st.every((r, i) => r.ev.by === 'cat' && r.ev.stretch === C.spin.catStretch && r.ev.cycleSteps === cat && (i === 0 || r.step - st[i - 1].step === cat)),
+      'Oiled Reels ' + lv + ': Lever Cat spins are ' + cat + ' steps (x' + C.spin.catStretch + ') long, back to back (' + st.map(r => r.step).join(' ') + ')');
+    const pulls = W.events('catState').filter(r => r.ev.state === 'pull'), sits = W.events('catState').filter(r => r.ev.state === 'sit');
+    ok(pulls.length === st.length && pulls.every((r, i) => r.step === st[i].step) && sits.every((r, i) => r.step === st[i].step + U.steps(C.spin.leverDown * C.spin.cycle[lv] / C.spin.baseCycle * C.spin.catStretch)),
+      'Oiled Reels ' + lv + ': the Lever Cat shows "pull" from its lever pull until the lever is back up');
+    W.done('Oiled Reels ' + lv + ', Lever Cat pulls');
+  }
+  // ---- stretch is fixed at the lever pull: stepping on or off the spot changes nothing until the next pull
+  (function () {
+    const W = world({ seed: 5, tweak: K => { hoover(K); }, save: mkSave({ levels: { leverCat: 1 } }) });
+    const cyc = U.steps(C.spin.cycle[0]), cat = U.steps(C.spin.cycle[0] * C.spin.catStretch);
+    W.putOn('away'); W.run(100);                                   // the cat pulled at step 1
+    W.putOn('spot'); W.run(cat - 100 + 150);                       // the player arrives in the middle of the cat's spin
+    W.putOn('away'); W.run(cyc + cat);                             // ... and leaves in the middle of its own
+    const st = W.events('spinStart'), en = W.events('spinEnd');
+    ok(st.length >= 3 && st[0].ev.by === 'cat' && en[0].step === 1 + cat, 'a cat spin keeps its x1.5 length when the player steps on the spot halfway (ended at step ' + en[0].step + ')');
+    ok(st[1].ev.by === 'player' && st[1].step === 1 + cat && st[1].ev.cycleSteps === cyc, 'the player on the spot wins the next pull, in the very step the cat spin ends, at full speed');
+    ok(en[1].step === st[1].step + cyc && st[2].ev.by === 'cat' && st[2].step === en[1].step && st[2].ev.cycleSteps === cat, 'leaving the spot does not cancel or slow the running spin; the cat takes the pull after it');
+    ok(W.events('catState').filter(r => r.ev.state === 'pull').length === st.filter(r => r.ev.by === 'cat').length, 'the Lever Cat stays seated ("sit") through the player\'s spin');
+    W.done('player and Lever Cat taking turns');
+  })();
+});
+
+family('ground cap: the tree pauses above it and resumes at it, at every Bushier Tree level', function () {
+  for (let lv = 0; lv <= 2; lv++) {
+    const cap = C.spin.groundCap[lv], q = C.slot.q[lv];
+    const W = world({ seed: 30 + lv, tweak: K => { K.player.stackCap = [900, 900, 900]; }, save: mkSave({ levels: { bushierTree: lv, oiledReels: 3 } }), keep: false });
+    W.putOn('spot');
+    let maxOut = 0, spinsPaused = 0, pausedAt = -1;
+    const pause = W.untilEvent('treePause', 60 * 60);
+    ok(pause && pause.cap === cap && pause.out > cap && pause.out <= cap + 12 * q && W.s.tree.paused && W.s.tree.ready, 'Bushier Tree ' + lv + ': the tree pauses with more than ' + cap + ' fruit out (' + (pause ? pause.out : '-') + ')');
+    pausedAt = W.s.step;
+    W.run(20 * 60, null, evs => { maxOut = Math.max(maxOut, W.s.tree.out + W.s.tree.growing); for (const ev of evs) if (ev.t === 'spinStart' || ev.t === 'treePause' || ev.t === 'treeResume') spinsPaused++; });
+    ok(spinsPaused === 0 && W.s.tree.paused, 'Bushier Tree ' + lv + ': no spin, no second pause event while the fruit lies there (20 s)');
+    ok(maxOut <= cap + 12 * q, 'Bushier Tree ' + lv + ': never more than the cap plus one harvest out (' + maxOut + ' <= ' + (cap + 12 * q) + ')');
+    // somebody carries fruit away: the tree resumes in the step the count is back AT the cap
+    W.C.player.pickupRadius = 100;
+    let before = W.s.tree.out + W.s.tree.growing, resumed = null, same = false, atResume = -1;
+    W.run(40 * 60, null, evs => {
+      for (const ev of evs) if (ev.t === 'treeResume') { resumed = ev; atResume = before; same = evs.some(x => x.t === 'spinStart' && x.by === 'player'); }
+      before = W.s.tree.out + W.s.tree.growing;
+      return !!resumed;
+    });
+    ok(resumed && atResume === cap && same, 'Bushier Tree ' + lv + ': the tree resumes in the first step that begins with ' + cap + ' fruit out, and the waiting player pulls in that same step (began with ' + atResume + ')');
+    W.done('ground cap at Bushier Tree ' + lv);
+  }
+});
+
+//__FAMILIES__
+
 function finish() {
   console.log('\n' + passes + ' checks passed, ' + failures + ' failed' +
     (FTS.Sim.STUB || FTS.Bot.STUB ? '  (rules not implemented: playthrough tests skipped)' : ''));
   process.exit(failures ? 1 : 0);
+}
+
+// ===========================================================================
+// run parts 4 and 5
+// ===========================================================================
+section('4. bot playthroughs');
+if (FTS.Sim.STUB || FTS.Bot.STUB) {
+  console.log('  RULES NOT IMPLEMENTED: ' + [FTS.Sim.STUB ? 'FTS.Sim' : '', FTS.Bot.STUB ? 'FTS.Bot' : ''].filter(Boolean).join(' and ') +
+    ' still a stub. Pacing, conservation-under-play, careless-bot, determinism and the rule checks are skipped.');
+  finish();
+} else {
+  const T0 = Date.now();
+  if (args.only === undefined || args.only === 'play') runPlaythroughs();
+  else console.log('  skipped (--only=' + args.only + ')');
+  if (args.only === undefined || args.only === 'rules') runRules();
+  console.log('\n  total run time of parts 4 and 5: ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s');
+  finish();
 }

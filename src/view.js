@@ -37,6 +37,7 @@
     reel: {
       speed: 13,            // cells per second at the base cycle; divided by the spin's beat factor (cat pull: lazier)
       maxSpeed: 20,         // cells/s cap (faster would alias on a 60 Hz screen; the blur sprite carries the speed)
+      spread: 0.09,         // reel 0 runs this much slower, reel 2 this much faster than reel 1
       accel: 0.16,          // s (scaled with the cycle): standstill -> full speed
       decel: 0.30,          // s (scaled): braking before a normal stop
       endSpeed: 0.28,       // fraction of full speed left at the stop (it lands with a clunk, not a glide)
@@ -51,7 +52,9 @@
       highlightMin: 0.25    // s: the strong pulse is never shorter
     },
     lever: {
-      down: 0.36,           // fraction of the lever beat spent swinging down (the rest springs back)
+      wind: 0.12, back: 0.16,                         // anticipation: this share of the beat, this far back (rad)
+      down: 0.4,            // by this share of the beat it has slammed down ...
+      hold: 0.52, thud: 0.09,                         // ... rebounds a little at the stop until here, then springs back
       wobble: 0.2, wobbleFreq: 30, wobbleDecay: 11, settle: 0.35,   // spring-back overshoot after the beat
       omega: 15, zeta: 0.32 // the lever at rest (up <-> drooping) is a soft spring
     },
@@ -82,6 +85,7 @@
       max: 0.5,             // u: wobble clamp at refHeight
       power: 1.5,           // bend of the tower (1 = straight lean)
       ySquash: 0.6,         // sway toward / away from the camera is drawn smaller
+      minHeight: 1.6, topMargin: 0.15,                // u: a tower near the top of the screen closes up, but never below minHeight
       bump: 0.16, bumpTime: 0.2, bumpDelay: 0.035,    // "the stack does one bump" (stackFull): travelling wave
       landBump: -0.05, landPop: 0.3, landPopTime: 0.14 // a landing fruit: the stack dips, the fruit pops
     },
@@ -105,7 +109,7 @@
       idleScale: 0.035, idleLift: 0.05, idleRate: 2.6, // an affordable pad bounces gently
       sunkAlpha: 0.6, sunkScale: 0.72                 // the check mark that stays on the ground
     },
-    upgrade: { squash: 0.12, stretch: 0.22, fade: 0.22, propPop: 0.45 },   // 0.25 s pop + 0.6 s transformation (padRules)
+    upgrade: { squash: 0.12, stretch: 0.22, propPop: 0.45 },   // 0.25 s pop + 0.6 s transformation (padRules)
     actor: {
       playerBob: 0.055, catBob: 0.05, custBob: 0.045,
       playerLean: 0.075, catLean: 0.09,               // rad
@@ -126,7 +130,6 @@
   // ---------------------------------------------------------------------------
   function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  function easeOut3(u) { u = 1 - u; return 1 - u * u * u; }
   function easeInOut2(u) { return u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); }
   function easeInBack(u, s) { return u * u * ((s + 1) * u - s); }
   /** 0 -> 1 with one overshoot and a settle: everything that pops into existence. */
@@ -210,10 +213,11 @@
     car: [], cust: [], coin: [],
     // flights and what they hide
     flights: [], unloadFly: 0, spawnT: NEVER, spawnN: 0,
-    slotPopT: new Float32Array(128), cratePopT: new Float32Array(16), matPopT: NEVER,
+    slotPopT: new Float32Array(128), cratePopT: new Float32Array(16), saleT: [NEVER, NEVER],
     ring: { frac: 0, popT: NEVER },
     shake: { t0: NEVER, dur: 0, px: 0 },
     balX: 6, balY: -2,          // the balance read-out in world draw space (coins fly there)
+    visTop: -99,                // world y of the top edge of the screen (shake excluded)
     // constants render.js needs
     F_COLLECT: F_COLLECT, F_UNLOAD: F_UNLOAD, F_SALE: F_SALE, F_COINPOP: F_COINPOP, F_COINGET: F_COINGET, F_COINHUD: F_COINHUD, F_PAY: F_PAY,
     M_HIDDEN: M_HIDDEN, M_UP: M_UP, M_RISE: M_RISE, M_SINK: M_SINK, M_SUNK: M_SUNK
@@ -248,6 +252,7 @@
   var RL = { p: 0, speed: 0, N: 0, moving: false, pulse: 1, type: 0 };
   var TICK_OPTS = { quiet: false };
   var order = new Int16Array(64), orderD = new Float32Array(64);
+  var airX = new Float32Array(64), airY = new Float32Array(64), airOn = new Uint8Array(64);
 
   var View = {
     // ---- screen ----------------------------------------------------------------
@@ -409,9 +414,14 @@
       if (!a || !car) { out.x = 0; out.y = 0; out.z = 0; return out; }
       var n = a.stack.length;
       if (index == null || index < 0) index = Math.max(0, n - 1);
-      var count = Math.max(n, index + 1);
-      var spacing = Math.min(LOOK.stack.spacing, LOOK.stack.maxHeight / Math.max(1, count));
-      var hgt = index * spacing, base = stackBase(who);
+      var count = Math.max(n, index + 1), base = stackBase(who);
+      // never taller than look.stack.maxHeight, and never out of the top of the screen: where the
+      // screen ends just above the tree (height-limited landscape) a tall tower closes up as its
+      // carrier walks north, so its top fruit (where pickups land) stays in sight
+      var maxH = LOOK.stack.maxHeight, room = car.y - vm.visTop - base - C.fruitSizeNormal - VT.stack.topMargin;
+      if (room < maxH) maxH = Math.max(VT.stack.minHeight, room);
+      var spacing = Math.min(LOOK.stack.spacing, maxH / Math.max(1, count));
+      var hgt = index * spacing;
       swayAt(car, hgt, SW);
       out.x = car.x + Math.sin(car.lean) * base + SW.x;
       out.y = car.y + SW.y;
@@ -555,8 +565,6 @@
       }
       return out;
     },
-    /** 0..1: how much of the look before the last upgrade is still blended over the new one. */
-    oldLook: function () { return 1 - clamp01((View.time - vm.swapT) / VT.upgrade.fade); },
     /** Scale of a prop that popped into the world at View.time t0 (stool, till, signboard, clover ...). */
     propPop: function (t0) { return popIn((View.time - t0) / VT.upgrade.propPop); },
 
@@ -564,9 +572,11 @@
     leverAngle: function (state) {
       var sp = state.spin, lv = TREE.lever, LT = VT.lever, clk = View.clock;
       if (sp.leverStep >= 0 && sp.leverEndStep > sp.leverStep && clk >= sp.leverStep) {
-        var u = (clk - sp.leverStep) / (sp.leverEndStep - sp.leverStep);
-        if (u < LT.down) return lerp(vm.lever.a, lv.angleDown, easeOut3(u / LT.down));
-        if (u < 1) return lerp(lv.angleDown, lv.angleUp, easeInOut2((u - LT.down) / (1 - LT.down)));
+        var u = (clk - sp.leverStep) / (sp.leverEndStep - sp.leverStep), w;
+        if (u < LT.wind) { w = 1 - u / LT.wind; return vm.lever.a - LT.back * (1 - w * w); }            // a short wind-up ...
+        if (u < LT.down) { w = (u - LT.wind) / (LT.down - LT.wind); return lerp(vm.lever.a - LT.back, lv.angleDown, w * w); }   // ... and it slams down
+        if (u < LT.hold) return lv.angleDown - LT.thud * Math.sin(Math.PI * (u - LT.down) / (LT.hold - LT.down));         // the clunk at the stop
+        if (u < 1) return lerp(lv.angleDown, lv.angleUp, easeInOut2((u - LT.hold) / (1 - LT.hold)));
         var tau = (clk - sp.leverEndStep) / HZ;
         if (tau < LT.settle && !state.tree.paused) return lv.angleUp - LT.wobble * Math.exp(-tau * LT.wobbleDecay) * Math.sin(tau * LT.wobbleFreq);
       }
@@ -638,7 +648,8 @@
       // on the ground: two cosmetic bounces, then it sleeps
       var tb = (clk - f.landStep) / HZ, B = C.spin.bounceTime;
       O.gx = f.x; O.gy = f.y; O.x = f.x;
-      if (tb >= 0 && tb < B) {
+      if (tb < 0) tb = 0;
+      if (tb < B) {
         var d1 = B * FT.bounceSplit, v, tc, hgt, amp = 1;
         if (tb < d1) { v = tb / d1; hgt = FT.bounce1; tc = Math.min(tb, d1 - tb); }
         else { v = (tb - d1) / (B - d1); hgt = FT.bounce2; tc = Math.min(tb - d1, B - tb); amp = 0.5; }
@@ -706,7 +717,7 @@
     var i, sp = state.spin;
     View.clock = state.step - 1 + View.alpha;
     for (i = 0; i < vm.flights.length; i++) vm.flights[i].on = false;
-    vm.unloadFly = 0; vm.spawnT = NEVER; vm.spawnN = 0; vm.matPopT = NEVER;
+    vm.unloadFly = 0; vm.spawnT = NEVER; vm.spawnN = 0; vm.saleT[0] = vm.saleT[1] = NEVER;
     for (i = 0; i < vm.slotPopT.length; i++) vm.slotPopT[i] = NEVER;
     for (i = 0; i < vm.cratePopT.length; i++) vm.cratePopT[i] = NEVER;
     vm.unlN = -1; syncUnlocked(state);
@@ -780,6 +791,8 @@
     } else { cam.shakeX = 0; cam.shakeY = 0; }
     updateOrigin();
 
+    vm.visTop = -(View.oy - cam.shakeY) / cam.ppu;
+
     // where the balance read-out is, in world draw space (coins fly there)
     if (FTS.Hud && FTS.Hud.balancePos) {
       FTS.Hud.balancePos(P2);
@@ -839,7 +852,7 @@
     if (b.backpacks && !a.backpacks) pp.packs = t;
     for (i = a.blossoms; i < b.blossoms && i < pp.blossom.length; i++) pp.blossom[i] = t + (i - a.blossoms) * 0.08;
     // ground markings that are part of the cached background
-    if ((b.dropLevel !== a.dropLevel || b.standSize !== a.standSize) && FTS.Render) FTS.Render.invalidate();
+    if ((b.dropLevel !== a.dropLevel || b.standSize !== a.standSize) && FTS.Render) FTS.Render.groundChanged();
   }
 
   // ---------------------------------------------------------------------------
@@ -874,7 +887,8 @@
     for (i = 0; i < state.customers.length; i++) {
       var cu = state.customers[i], cv = vm.cust[i] || (vm.cust[i] = new CustV());
       if (!cu.alive) { cv.id = -1; continue; }
-      if (cv.id !== cu.id) initCust(cv, cu.id);
+      var fresh = cv.id !== cu.id;
+      if (fresh) initCust(cv, cu.id);
       cv.x = lerp(cu.px, cu.x, a); cv.y = lerp(cu.py, cu.y, a);
       var dx = cu.x - cu.px, dy = cu.y - cu.py, mv = dx * dx + dy * dy > 1e-6;
       if (mv) cv.walkT += dt; else cv.walkT = 0;
@@ -891,7 +905,8 @@
       cv.alpha = clamp01(al);
       // waiting at an empty stand: fruit thought bubble
       var wantBubble = cu.state === 'queue' && cu.slot === 0 && stockEmpty && !mv;
-      if (wantBubble !== cv.bubbleOn) { cv.bubbleOn = wantBubble; cv.bubbleT = t; }
+      if (fresh) { cv.bubbleOn = wantBubble; cv.bubbleT = NEVER; }              // after a reset it is simply there
+      else if (wantBubble !== cv.bubbleOn) { cv.bubbleOn = wantBubble; cv.bubbleT = t; }
     }
     while (vm.coin.length < state.coins.length) vm.coin.push(new CoinV());
   }
@@ -982,7 +997,7 @@
     var L = sp.leverStep, t = (clk - L) / HZ, T = (sp.stopStep[i] - L) / HZ;
     if (t < 0) { R.type = vm.reelPrev[i]; return R; }
     var k = sp.cycleSteps > 0 ? sp.cycleSteps / (HZ * C.spin.baseCycle) : 1;        // beat factor of THIS spin (fixed at its pull)
-    var v = Math.min(RT.maxSpeed, RT.speed / k);
+    var v = Math.min(RT.maxSpeed, RT.speed / k) * (1 + RT.spread * (i - 1));         // never three strips in step
     var a = Math.min(RT.accel * k, T * 0.3);
     var t1, d, ve, m;
     if (i === 2 && sp.tease && sp.stopStep[1] > L) {                               // visibly slowing from reel 1's stop on
@@ -1111,7 +1126,6 @@
         case F_COINPOP:
           cv = f.pi >= 0 ? vm.coin[f.pi] : null;
           if (cv && cv.id === f.id) { cv.hidden = false; cv.popT = t; }
-          vm.matPopT = t;
           f.on = false; break;
         case F_COINGET:                                            // caught: on to the balance read-out
           flightPose(state, f, FP);
@@ -1232,9 +1246,17 @@
       case 'fruitUnload': {
         car = vm.car[ev.who]; if (!car) break;
         View.stackSlot(state, ev.who, ev.index, S3);
+        var ux = S3.x, uy = S3.y - S3.z;
+        for (i = 0; i < vm.flights.length; i++) {                               // unloaded before its pick-up hop landed
+          var hf = vm.flights[i];
+          if (hf.on && hf.kind === F_COLLECT && hf.who === ev.who && hf.index === ev.index) {
+            flightPose(state, hf, FP); ux = FP.x; uy = FP.y;
+            hf.on = false; if (car.inflight > 0) car.inflight--;
+          }
+        }
         f = newFlight(F_UNLOAD, t, LOOK.stack.unloadArc);
         f.type = ev.type; f.who = ev.who; f.seq = ev.seq; f.jit = h01(ev.seq * 5 + 2);
-        f.x0 = S3.x; f.y0 = S3.y - S3.z;
+        f.x0 = ux; f.y0 = uy;
         f.slot = seqSlot(vm.show.standSize, ev.seq);
         slotPos(vm.show.standSize, f.slot, S3);
         f.x1 = S3.x; f.y1 = S3.y; f.crate = S3.crate;
@@ -1269,6 +1291,9 @@
         }
         break;
       }
+      case 'sale':
+        if (ev.counter === 0 || ev.counter === 1) vm.saleT[ev.counter] = t;
+        break;
       case 'customerLeave':
         pi = poolIndex(state.customers, ev.id);
         if (pi >= 0 && vm.cust[pi] && vm.cust[pi].id === ev.id) vm.cust[pi].leaveT = t;
@@ -1351,8 +1376,18 @@
 
   /** coinsCollect: the listed coins leave the mat one after the other, nearest first, to the collector. */
   function coinStream(state, ev) {
-    var list = ev.coins || [], n = Math.min(list.length, order.length), t = View.time, CN = VT.coin, i, j, f;
-    // every coin of the mat has been collected, the ones still popping through the air included
+    var list = ev.coins || [], n = Math.min(list.length, order.length), t = View.time, CN = VT.coin, i, j, f, g;
+    // every coin of the mat has been collected, the ones still popping through the air included:
+    // those go on from where they are
+    for (i = 0; i < n; i++) {
+      airX[i] = list[i].x; airY[i] = list[i].y - coinZ(list[i].kind); airOn[i] = 0;
+      for (j = 0; j < vm.flights.length; j++) {
+        g = vm.flights[j];
+        if (!g.on || g.kind !== F_COINPOP || g.id !== list[i].id) continue;
+        flightPose(state, g, FP);
+        if (FP.vis) { airX[i] = FP.x; airY[i] = FP.y; airOn[i] = 1; }
+      }
+    }
     for (i = 0; i < vm.flights.length; i++) if (vm.flights[i].on && vm.flights[i].kind === F_COINPOP) vm.flights[i].on = false;
     for (i = 0; i < vm.coin.length; i++) vm.coin[i].hidden = false;
     if (!n) return;
@@ -1365,10 +1400,10 @@
     }
     var stag = Math.min(CN.streamMax, Math.max(0, C.coins.collectTime - CN.fly - 0.02), n * CN.streamPer);
     for (i = 0; i < n; i++) {
-      var c = list[order[i]];
-      f = newFlight(F_COINGET, t + (n > 1 ? i / (n - 1) : 0) * stag, CN.fly);
+      var k = order[i], c = list[k];
+      f = newFlight(F_COINGET, airOn[k] ? t : t + (n > 1 ? i / (n - 1) : 0) * stag, CN.fly);
       f.type = c.kind; f.who = who; f.id = c.id; f.jit = h01(c.id * 7 + 5);
-      f.x0 = c.x; f.y0 = c.y - coinZ(c.kind);
+      f.x0 = airX[k]; f.y0 = airY[k];
     }
   }
 

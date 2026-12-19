@@ -44,6 +44,9 @@
   var EDGE = 0.02;            // u: visible width of an interior contour (STYLE.line)
   var SM = [-0.022, -0.027];  // shade shift for small parts (hands, paws, feet)
   var MD = [-0.032, -0.04];   // shade shift for medium parts (bodies of cats, baskets)
+  // The shade crescent needs Path2D.addPath with a matrix (every current browser has it). Without
+  // it the parts are simply painted flat instead of failing.
+  var CAN_SHADE = typeof DOMMatrix === 'function' && typeof Path2D === 'function' && typeof Path2D.prototype.addPath === 'function';
 
   // ---- paths as Path2D, built with the shared art.* path helpers --------------
   /** Path2D filled in by fn(p); p accepts the art.* path helpers (they call beginPath first). */
@@ -105,11 +108,12 @@
     if (!o.noEdge) edge(g, path);
     g.fillStyle = color;
     g.fill(path);
-    if (!o.marks && o.flat) return;
+    var flat = o.flat || !CAN_SHADE;
+    if (!o.marks && flat) return;
     g.save();
     g.clip(path);
     if (o.marks) o.marks(g);
-    if (!o.flat) {
+    if (!flat) {
       var sh = o.shift || ST.shadeShift;
       var cres = new Path2D();
       cres.rect(-4, -4, 8, 8);
@@ -212,8 +216,11 @@
       part(g, pEll(fx + tx, -0.064 - lift, 0.125, 0.066), PC.boots, { shift: SM });
       return;
     }
-    // Speedy Boots: tall bright boots with a white cuff and a little wing on the outer side
-    var wing = pBlob([[fx + s * 0.07, -0.13 - lift], [fx + s * 0.13, -0.235 - lift], [fx + s * 0.245, -0.3 - lift], [fx + s * 0.205, -0.2 - lift], [fx + s * 0.215, -0.135 - lift]], 0.4);
+    // Speedy Boots: tall bright boots with a white cuff and a little wing on the outer side:
+    // swept up and back, three pointed feathers
+    var wy = -lift;
+    var wing = pPoly([[fx + s * 0.06, wy - 0.215], [fx + s * 0.275, wy - 0.36], [fx + s * 0.215, wy - 0.262], [fx + s * 0.275, wy - 0.245],
+                      [fx + s * 0.195, wy - 0.185], [fx + s * 0.235, wy - 0.15], [fx + s * 0.06, wy - 0.115]]);
     part(g, wing, PC.trim, { shift: SM });
     limb(g, pLine([[fx, -0.2 - lift], [fx, -0.1 - lift]]), 0.175, PC.bootsFast);
     part(g, pEll(fx + tx, -0.068 - lift, 0.135, 0.07), PC.bootsFast, { shift: SM, noEdge: true });
@@ -296,13 +303,19 @@
   //    sits 60 % up (View.stackSlot), i.e. down in the opening.
   // ===========================================================================
   var WICKER = '#d9a05b', WICKER_DARK = '#a86f37', WICKER_RIM = '#efc078', WICKER_IN = '#74482a';
-  var BASKET_W = { s: 0.6, m: 0.74, l: 0.88 };
+  var BASKET_W = { s: 0.58, m: 0.72, l: 0.86 };
   function drawBasket(g, variant) {
     var i = variant === 'l' ? 2 : (variant === 'm' ? 1 : 0);
     var W = BASKET_W[variant] || BASKET_W.s, H = AT.player.basketH[i], hw = W / 2, ry = 0.058;
     var top = -H + ry;                 // centre line of the rim ellipse
     var bw = hw * 0.7;                 // half width of the foot
-    var body = pBlob([[-hw + 0.012, top], [-hw * 0.86, top * 0.45], [-bw, -0.03], [-bw * 0.7, 0], [bw * 0.7, 0], [bw, -0.03], [hw * 0.86, top * 0.45], [hw - 0.012, top]], 0.45);
+    // a bowl: straight under the rim, a round belly, a flat foot (never wider than the rim)
+    var body = new Path2D();
+    body.moveTo(-hw + 0.01, top);
+    body.bezierCurveTo(-hw + 0.01, top * 0.5, -bw - 0.035, -0.005, -bw + 0.04, 0);
+    body.lineTo(bw - 0.04, 0);
+    body.bezierCurveTo(bw + 0.035, -0.005, hw - 0.01, top * 0.5, hw - 0.01, top);
+    body.closePath();
     part(g, body, WICKER, {
       shift: MD,
       marks: function (g) {
@@ -515,15 +528,23 @@
     catPaw(g, hx, hy, coat);
   }
   // the little backpack of the Cat Backpacks upgrade
-  function packBehind(g, x, y) {         // seen from the front: it bulges out behind the cat's back
-    part(g, pBlob([[x - 0.02, y - 0.19], [x - 0.17, y - 0.17], [x - 0.235, y - 0.02], [x - 0.2, y + 0.15], [x - 0.05, y + 0.17], [x + 0.05, y]], 0.5), PACK, {
+  // Seen from the front (a three-quarter view: the cat's back is on screen-left) the pack bulges out
+  // behind the back, IN FRONT of the tail; dy moves it down for the seated cats.
+  function packBehind(g, dx, dy) {
+    g.save();
+    g.translate(dx || 0, dy || 0);
+    part(g, pBlob([[-0.06, -0.53], [-0.24, -0.515], [-0.365, -0.42], [-0.395, -0.27], [-0.33, -0.14], [-0.15, -0.1], [0.02, -0.3]], 0.5), PACK, {
       shift: MD,
-      marks: function (g) { mark(g, pBend([x - 0.26, y - 0.07], [x - 0.12, y - 0.045], [x + 0.02, y - 0.07]), 0.04, PACK_DARK); }
+      marks: function (g) {
+        fill(g, pBlob([[-0.45, -0.6], [0, -0.6], [0, -0.39], [-0.2, -0.375], [-0.45, -0.34]], 0.4), PACK_DARK);   // the flap
+        fill(g, pCirc(-0.32, -0.335, 0.036), PAL.gold);                                                              // its buckle
+      }
     });
+    g.restore();
   }
   function packStraps(g, top, bottom) {  // two straps over the chest (markings on the body)
-    mark(g, pLine([[-0.115, top], [-0.19, bottom]]), 0.058, PACK);
-    mark(g, pLine([[0.125, top], [0.2, bottom]]), 0.058, PACK);
+    mark(g, pLine([[-0.115, top], [-0.2, bottom]]), 0.066, PACK);
+    mark(g, pLine([[0.125, top], [0.21, bottom]]), 0.066, PACK);
   }
   function packBack(g, x, y) {           // seen from behind: the whole pack
     part(g, pRR(x - 0.185, y - 0.17, 0.37, 0.33, 0.11), PACK, {
@@ -534,25 +555,37 @@
       }
     });
   }
+  // Tails by gait. Arms down: a tall curl beside the body. Arms up (carry, cheer): the tail swishes
+  // LOW, because a tall tail and a raised arm would pinch a speck of background between them.
   var TAIL_FRONT = {
     stand: [[-0.12, -0.13], [-0.36, -0.05], [-0.47, -0.27], [-0.355, -0.45]],
-    w1:    [[-0.12, -0.13], [-0.34, -0.03], [-0.5, -0.2], [-0.4, -0.36]],
+    w1:    [[-0.12, -0.13], [-0.33, -0.03], [-0.445, -0.2], [-0.375, -0.36]],
     w2:    [[-0.12, -0.13], [-0.36, -0.1], [-0.43, -0.34], [-0.29, -0.5]],
     jump:  [[-0.12, -0.14], [-0.38, -0.12], [-0.42, -0.4], [-0.33, -0.56]]
   };
+  var TAIL_FRONT_UP = {
+    stand: [[-0.12, -0.13], [-0.3, -0.03], [-0.425, -0.06], [-0.405, -0.22]],
+    w1:    [[-0.12, -0.13], [-0.3, -0.02], [-0.43, -0.03], [-0.415, -0.18]],
+    w2:    [[-0.12, -0.13], [-0.3, -0.04], [-0.42, -0.1], [-0.39, -0.25]],
+    jump:  [[-0.12, -0.14], [-0.3, -0.03], [-0.43, -0.08], [-0.395, -0.245]]
+  };
   var TAIL_BACK = {
     stand: [[0.0, -0.13], [-0.2, -0.02], [-0.47, -0.2], [-0.36, -0.44]],
-    w1:    [[0.0, -0.13], [-0.18, 0.0], [-0.5, -0.14], [-0.41, -0.35]],
-    w2:    [[0.0, -0.13], [-0.2, -0.06], [-0.44, -0.28], [-0.3, -0.5]],
-    jump:  [[0.0, -0.13], [-0.2, -0.06], [-0.44, -0.3], [-0.33, -0.55]]
+    w1:    [[0.0, -0.13], [-0.18, 0.0], [-0.445, -0.14], [-0.385, -0.35]],
+    w2:    [[0.0, -0.13], [-0.2, -0.06], [-0.44, -0.28], [-0.3, -0.5]]
+  };
+  var TAIL_BACK_UP = {
+    stand: [[0.0, -0.13], [-0.2, -0.02], [-0.425, -0.05], [-0.405, -0.22]],
+    w1:    [[0.0, -0.13], [-0.2, -0.01], [-0.43, -0.03], [-0.415, -0.18]],
+    w2:    [[0.0, -0.13], [-0.2, -0.03], [-0.42, -0.08], [-0.39, -0.25]]
   };
 
   /** The upright frames: idle, walk1/2, carry, cwalk1/2 (front and back) and cheer. */
   function drawCat(g, poseName, back, coat, pack) {
     var P = POSE[poseName], G = GAIT[P.gait], raised = P.arms !== 'down';
     if (!back) {
-      if (pack) packBehind(g, -0.17, -0.32);
-      catTail(g, TAIL_FRONT[P.gait], coat);
+      catTail(g, (raised ? TAIL_FRONT_UP : TAIL_FRONT)[P.gait], coat);
+      if (pack) packBehind(g, 0, 0);
     } else if (raised) { catArm(g, -1, P.arms, 0, coat); catArm(g, 1, P.arms, 0, coat); }
     catFoot(g, -1, G.l, coat);
     catFoot(g, 1, G.r, coat);
@@ -563,7 +596,7 @@
       });
     });
     if (back) {
-      catTail(g, TAIL_BACK[P.gait], coat);
+      catTail(g, (raised ? TAIL_BACK_UP : TAIL_BACK)[P.gait], coat);
       if (pack) packBack(g, 0, -0.29);
     }
     if (!raised) { catArm(g, -1, 'down', G.sw, coat); catArm(g, 1, 'down', G.sw, coat); }
@@ -572,20 +605,21 @@
   }
 
   /**
-   * The seated frames (front view): sit, pull (one paw up at attach.leverCat.paw, the cat
-   * leans back and looks up at it), sweep (both paws raking forward, i.e. to the right).
+   * The seated frames (front view): sit, pull (one paw up at attach.leverCat.paw; the cat leans
+   * away from the lever to put its weight on the rope and looks up at its paw), sweep (leaning
+   * forward, both paws raking along the ground in front of it, i.e. to screen-right).
    */
   function drawCatSeated(g, mode, coat, pack) {
     var pull = mode === 'pull', sweep = mode === 'sweep';
-    var ox = sweep ? -0.085 : 0;        // the sweeping cat sits back so that its paws have room in front
-    var hx = pull ? -0.075 : (sweep ? -0.02 : HEAD_X), hy = pull ? -0.5 : (sweep ? -0.455 : -0.47);
+    var ox = sweep ? -0.095 : 0;         // the sweeping cat sits back so that its paws have room in front
+    var hx = pull ? -0.085 : (sweep ? 0.03 : HEAD_X), hy = pull ? -0.5 : (sweep ? -0.46 : -0.47);
     g.save();
     g.translate(ox, 0);
-    if (pack) packBehind(g, pull ? -0.2 : -0.19, -0.24);
-    catTail(g, pull ? [[-0.16, -0.06], [-0.36, -0.02], [-0.45, -0.2], [-0.37, -0.36]]
-             : (sweep ? [[-0.16, -0.06], [-0.3, -0.03], [-0.38, -0.2], [-0.3, -0.36]]
-                      : [[-0.16, -0.05], [-0.33, -0.01], [-0.42, -0.14], [-0.33, -0.27]]), coat);
-    leaning(g, 0, 0, pull ? -0.07 : (sweep ? 0.09 : 0), function () {
+    catTail(g, pull ? [[-0.16, -0.06], [-0.34, -0.02], [-0.41, -0.2], [-0.33, -0.34]]
+             : (sweep ? [[-0.15, -0.06], [-0.29, -0.04], [-0.31, -0.3], [-0.22, -0.43]]
+                      : [[-0.16, -0.05], [-0.32, -0.01], [-0.4, -0.14], [-0.315, -0.27]]), coat);
+    if (pack) packBehind(g, pull ? 0.02 : 0.04, 0.11);
+    leaning(g, 0, 0, pull ? -0.09 : (sweep ? 0.13 : 0), function () {
       part(g, CAT_SEAT, coat.base, {
         shift: MD,
         marks: function (g) { coat.body(g, 'sit'); if (pack) packStraps(g, -0.37, -0.13); }
@@ -603,17 +637,22 @@
         catPaw(g, 0.09, -0.055, coat, 0.058);
       }
     }
-    catHead(g, hx, hy, coat, { rot: pull ? -0.16 : (sweep ? 0.08 : 0), eyes: 'open', mouth: sweep ? 'open' : 'smile' });
-    g.restore();
     if (pull) {
+      // the pulling arm goes up BESIDE the head (drawn before it, so the cheek overlaps the arm, not the arm the face)
       var paw = AT.leverCat.paw;        // the rope starts exactly here
-      limb(g, pBend([0.12, -0.3], [0.235, -0.56], [paw.x, -paw.z + 0.02]), 0.105, coat.base);
+      g.restore();
+      limb(g, pBend([0.15, -0.31], [0.295, -0.56], [paw.x, -paw.z + 0.02]), 0.105, coat.base);
       catPaw(g, paw.x, -paw.z, coat, 0.068);
-    } else if (sweep) {
-      limb(g, pBend([0.0, -0.27], [0.2, -0.275], [0.375, -0.215]), 0.1, coat.base);
-      catPaw(g, 0.378, -0.21, coat, 0.068);
-      limb(g, pBend([0.0, -0.15], [0.19, -0.115], [0.35, -0.068]), 0.1, coat.base);
-      catPaw(g, 0.352, -0.066, coat, 0.068);
+      g.save();
+    }
+    catHead(g, hx, hy, coat, { rot: pull ? -0.2 : (sweep ? 0.1 : 0), eyes: 'open', mouth: sweep ? 'open' : 'smile' });
+    g.restore();
+    if (sweep) {
+      // far paw first, then the near one: two arcs from under the chin down to the ground
+      limb(g, pBend([0.03, -0.2], [0.24, -0.225], [0.365, -0.1]), 0.1, coat.base);
+      catPaw(g, 0.37, -0.092, coat, 0.07);
+      limb(g, pBend([-0.02, -0.17], [0.1, -0.14], [0.175, -0.07]), 0.1, coat.base);
+      catPaw(g, 0.18, -0.06, coat, 0.07);
     }
   }
 
@@ -777,22 +816,26 @@
   //    artist's sprites, stamped (E.1 rule 13).
   // ===========================================================================
   var CB = {
-    s: { w: 0.3,  h: 0.15, k: 0.36, fruit: [['pear', -0.068, 0.012], ['orange', 0.07, 0.01], ['apple', 0.0, -0.062]] },
-    m: { w: 0.38, h: 0.18, k: 0.36, fruit: [['orange', -0.11, 0.012], ['pear', 0.11, 0.012], ['plum', 0.0, 0.005], ['apple', -0.05, -0.066], ['lemon', 0.062, -0.064]] },
-    l: { w: 0.46, h: 0.21, k: 0.36, fruit: [['pear', -0.15, 0.012], ['apple', 0.15, 0.012], ['lemon', -0.05, 0.008], ['plum', 0.052, 0.008], ['orange', -0.1, -0.062], ['apple', 0.004, -0.076], ['pear', 0.106, -0.06]] }
+    s: { w: 0.3,  h: 0.15, k: 0.42, fruit: [['pear', -0.07, -0.01], ['orange', 0.072, -0.012], ['apple', 0.0, -0.062]] },
+    m: { w: 0.38, h: 0.18, k: 0.42, fruit: [['orange', -0.105, -0.008], ['pear', 0.11, -0.012], ['plum', 0.048, -0.072], ['lemon', -0.06, -0.066], ['apple', 0.0, -0.018]] },
+    l: { w: 0.46, h: 0.21, k: 0.42, fruit: [['pear', -0.15, -0.012], ['plum', 0.15, -0.008], ['orange', -0.09, -0.07], ['lemon', 0.095, -0.068], ['apple', 0.0, -0.08], ['pear', -0.055, -0.012], ['orange', 0.062, -0.016]] }
   };
   function drawCustBasket(g, variant) {
     var full = /_full$/.test(variant), B = CB[variant.charAt(0)] || CB.s;
     var cx = 0.25, top = 0.2, hw = B.w / 2, bot = top + B.h, bw = hw * 0.8, i;
     var handle = pCubic([[cx - hw * 0.8, top + 0.02], [cx - hw * 0.86, 0.0], [cx + hw * 0.86, 0.0], [cx + hw * 0.8, top + 0.02]]);
-    if (!full) {
-      limb(g, handle, 0.045, WICKER_DARK);
-      part(g, pEll(cx, top + 0.012, hw - 0.012, 0.04), WICKER_IN, { flat: true });       // the empty inside
-    } else {
-      for (i = 0; i < B.fruit.length; i++) SP.draw(g, 'fruit_' + B.fruit[i][0], cx + B.fruit[i][1], top - 0.03 + B.fruit[i][2], { unit: B.k });
-      limb(g, handle, 0.045, WICKER_DARK);
+    if (!full) fill(g, handle, WICKER_IN);            // empty: the dark inside shows under the handle arch
+    limb(g, handle, 0.045, WICKER_DARK);
+    if (full) {
+      // the heap hides the handle's feet; its top still shows between the fruit
+      for (i = 0; i < B.fruit.length; i++) SP.draw(g, 'fruit_' + B.fruit[i][0], cx + B.fruit[i][1], top + B.fruit[i][2], { unit: B.k });
     }
-    var body = pBlob([[cx - hw, top], [cx - hw * 0.94, top + B.h * 0.55], [cx - bw, bot - 0.02], [cx - bw * 0.7, bot], [cx + bw * 0.7, bot], [cx + bw, bot - 0.02], [cx + hw * 0.94, top + B.h * 0.55], [cx + hw, top]], 0.4);
+    var body = new Path2D();
+    body.moveTo(cx - hw, top);
+    body.bezierCurveTo(cx - hw, top + B.h * 0.6, cx - bw - 0.02, bot, cx - bw + 0.035, bot);
+    body.lineTo(cx + bw - 0.035, bot);
+    body.bezierCurveTo(cx + bw + 0.02, bot, cx + hw, top + B.h * 0.6, cx + hw, top);
+    body.closePath();
     part(g, body, WICKER, {
       shift: SM,
       marks: function (g) {
@@ -844,26 +887,30 @@
   function coatOf(variant) { return COATS[variant.replace(/_pack$/, '')] || COATS.ginger; }
   function hasPack(variant) { return /_pack$/.test(variant); }
 
+  // Tails, wings, raised paws and hair may overshoot a box by a few hundredths of a u: a little
+  // extra cache margin (E.1 rule 12) guarantees that nothing is ever cut at the cache edge.
+  var ROOM = { pad: 0.11 };
+
   var UPRIGHT = ['idle', 'walk1', 'walk2', 'carry', 'cwalk1', 'cwalk2'], CUST = ['idle', 'walk1', 'walk2'], FACING = ['f', 'b'];
   FACING.forEach(function (f) {
     var back = f === 'b';
     UPRIGHT.forEach(function (pose) {
-      SP.register('player_' + pose + '_' + f, atAnchor(function (g, v) { drawPlayer(g, pose, back, v === 'boots'); }));
-      SP.register('cat_' + pose + '_' + f, atAnchor(function (g, v) { drawCat(g, pose, back, coatOf(v), hasPack(v)); }));
+      SP.register('player_' + pose + '_' + f, atAnchor(function (g, v) { drawPlayer(g, pose, back, v === 'boots'); }), ROOM);
+      SP.register('cat_' + pose + '_' + f, atAnchor(function (g, v) { drawCat(g, pose, back, coatOf(v), hasPack(v)); }), ROOM);
     });
     CUST.forEach(function (pose) {
-      SP.register('cust_' + pose + '_' + f, atAnchor(function (g, v) { drawCust(g, pose, back, LOOKS[v] || LOOKS.a); }));
+      SP.register('cust_' + pose + '_' + f, atAnchor(function (g, v) { drawCust(g, pose, back, LOOKS[v] || LOOKS.a); }), ROOM);
     });
   });
-  SP.register('player_cheer', atAnchor(function (g, v) { drawPlayer(g, 'cheer', false, v === 'boots'); }));
-  SP.register('cat_cheer', atAnchor(function (g, v) { drawCat(g, 'cheer', false, coatOf(v), hasPack(v)); }));
-  SP.register('cust_cheer', atAnchor(function (g, v) { drawCust(g, 'cheer', false, LOOKS[v] || LOOKS.a); }));
-  SP.register('cat_sit', atAnchor(function (g, v) { drawCatSeated(g, 'sit', coatOf(v), hasPack(v)); }));
-  SP.register('cat_pull', atAnchor(function (g, v) { drawCatSeated(g, 'pull', coatOf(v), hasPack(v)); }));
-  SP.register('cat_sweep', atAnchor(function (g, v) { drawCatSeated(g, 'sweep', coatOf(v), hasPack(v)); }));
-  SP.register('cat_nap', atAnchor(function (g, v) { drawCatNap(g, coatOf(v), hasPack(v)); }));
-  SP.register('basket', atAnchor(function (g, v) { drawBasket(g, v); }));
-  SP.register('cust_basket', function (g, v) { drawCustBasket(g, v); });
+  SP.register('player_cheer', atAnchor(function (g, v) { drawPlayer(g, 'cheer', false, v === 'boots'); }), ROOM);
+  SP.register('cat_cheer', atAnchor(function (g, v) { drawCat(g, 'cheer', false, coatOf(v), hasPack(v)); }), ROOM);
+  SP.register('cust_cheer', atAnchor(function (g, v) { drawCust(g, 'cheer', false, LOOKS[v] || LOOKS.a); }), ROOM);
+  SP.register('cat_sit', atAnchor(function (g, v) { drawCatSeated(g, 'sit', coatOf(v), hasPack(v)); }), ROOM);
+  SP.register('cat_pull', atAnchor(function (g, v) { drawCatSeated(g, 'pull', coatOf(v), hasPack(v)); }), ROOM);
+  SP.register('cat_sweep', atAnchor(function (g, v) { drawCatSeated(g, 'sweep', coatOf(v), hasPack(v)); }), ROOM);
+  SP.register('cat_nap', atAnchor(function (g, v) { drawCatNap(g, coatOf(v), hasPack(v)); }), ROOM);
+  SP.register('basket', atAnchor(function (g, v) { drawBasket(g, v); }), ROOM);
+  SP.register('cust_basket', function (g, v) { drawCustBasket(g, v); }, ROOM);
   SP.register('bubble', function (g) { drawBubble(g); });
   SP.register('zzz', function (g) { drawZzz(g); });
 

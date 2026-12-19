@@ -19,10 +19,13 @@
  *     / demo) never touch the storage: no load, no save, no wipe. A real save is not
  *     overwritten by a bot run and not deleted by a restart inside one.
  *   - Restart wipes (main.js App.restart calls Save.wipe).
- *   - Nothing is written while an upgrade is being paid (a pad in state 'paying': the price
- *     has left the balance and the purchase is not bought yet, about 0.8 s). The autosave
- *     waits for it; a save on tab-hide in that moment is skipped, the previous autosave
- *     (at most ten seconds old) stays.
+ *   - A save taken while an upgrade is being paid (a pad in state 'paying': the price has left
+ *     the balance and the purchase is not bought yet, about 0.8 s) stores the price back in
+ *     the balance: after a reload the purchase is simply not made and no coin is lost. The
+ *     coin equation of Sim.check stays exact (earned = balance + spent either way).
+ *
+ * For diagnosis (never shown to the player): Save.lastLoad says what load() found, Save.count
+ * and Save.lastOk what the writes did.
  * ========================================================================== */
 (function (FTS) {
   'use strict';
@@ -33,39 +36,46 @@
   var Save = {
     count: 0,               // successful writes in this session
     lastOk: null,           // result of the last write attempt: true / false, null = none yet
+    lastLoad: 'none',       // what the last load() found: 'none' (no load yet, or nothing stored) | 'off' (debug run)
+                            //   | 'blocked' (storage throws or is missing) | 'unreadable' (not JSON)
+                            //   | 'invalid' (JSON of the wrong shape) | 'ok'
 
     /** -> the saved object, or null (nothing saved, unreadable, damaged, or a debug run). */
     load: function () {
-      if (off()) return null;
+      if (off()) { Save.lastLoad = 'off'; return null; }
       var text = null;
       try {
         var s = store();
-        text = s ? s.getItem(C.save.key) : null;
-      } catch (e) { return null; }
-      if (typeof text !== 'string' || text === '') return null;
+        if (!s) { Save.lastLoad = 'blocked'; return null; }
+        text = s.getItem(C.save.key);
+      } catch (e) { Save.lastLoad = 'blocked'; return null; }
+      if (typeof text !== 'string' || text === '') { Save.lastLoad = 'none'; return null; }
       var obj = null;
-      try { obj = JSON.parse(text); } catch (e) { return null; }
-      try { return valid(obj) ? obj : null; } catch (e) { return null; }
+      try { obj = JSON.parse(text); } catch (e) { Save.lastLoad = 'unreadable'; return null; }
+      var good = false;
+      try { good = valid(obj); } catch (e) { good = false; }
+      Save.lastLoad = good ? 'ok' : 'invalid';
+      return good ? obj : null;
     },
 
     /** Store the progress now. Returns true when it was written. No-op in debug runs. */
     save: function (state) {
       if (off() || !state) return false;
+      timer = 0;                                             // written or not: the next try is one interval away
       var text;
       try {
-        if (paying(state)) return false;
         var obj = FTS.Sim.toSave(state);
         if (!obj || typeof obj !== 'object') return false;
+        obj.balance += payingCost(state);                    // a purchase in mid-payment is saved as "not made"
         obj.mute = !!FTS.Audio.isMuted();
         text = JSON.stringify(obj);
-      } catch (e) { return false; }
+      } catch (e) { Save.lastOk = false; return false; }
       try {
         var s = store();
         if (!s) { Save.lastOk = false; return false; }
         s.setItem(C.save.key, text);
         Save.count++;
         Save.lastOk = true;
-        timer = 0;
         return true;
       } catch (e) { Save.lastOk = false; return false; }     // full or blocked: play on without saving
     },
@@ -86,10 +96,7 @@
     update: function (state, dt) {
       if (off() || !state) return;
       timer += dt > 0 ? dt : 0;
-      if (timer < C.save.interval) return;
-      // waits while a pad is paying; after a failed write (storage full or blocked) it
-      // tries again one interval later, not every frame
-      if (!Save.save(state) && !paying(state)) timer = 0;
+      if (timer >= C.save.interval) Save.save(state);        // resets the timer, also after a failed write
     }
   };
 
@@ -101,11 +108,15 @@
     try { return window.localStorage || null; } catch (e) { return null; }
   }
 
-  function paying(state) {
-    var pads = state.pads;
-    if (!pads) return false;
-    for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].state === 'paying') return true;
-    return false;
+  /** Coins that have left the balance for purchases which are not bought yet (pads in state 'paying'). */
+  function payingCost(state) {
+    var pads = state.pads, sum = 0;
+    if (!pads) return 0;
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      if (p && p.state === 'paying' && p.cost > 0 && p.purchase >= 0 && !state.bought[p.purchase]) sum += p.cost;
+    }
+    return sum;
   }
 
   // ---- shape check of a loaded value (CONTRACT B.4 "Saving") ---------------------------

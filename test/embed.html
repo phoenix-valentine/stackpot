@@ -6,19 +6,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <!--
-  Acceptance test 10 (GDD §17): the game inside a plain <iframe> on a host page,
-  as itch.io serves it. The host page is deliberately taller and wider than the
-  window so that any leaked scroll is visible:
-    - one click in the frame gives keyboard control
+  Acceptance test 10 (GDD §17): the game inside a plain <iframe> on a host page, as itch.io
+  serves it. The host page is deliberately taller and wider than the window, so that any
+  scroll that leaks out of the frame is visible:
+    - one click in the frame gives keyboard control ("focus" turns to "in the frame", and the
+      host no longer sees key presses)
     - arrow keys, Space and touch drags do not scroll THIS page (the read-out stays 0, 0)
     - resizing the frame re-lays out the game
-  URL parameters:  w=960&h=600 frame size,  src=../index.html%3Fdebug%3D1 game URL
+
+  URL parameters
+    w=960&h=600        frame size in CSS px
+    src=../index.html  game URL, relative to this page (default ../index.html). While several
+                       agents work at once use your own copy: src=../index.shell.html%3Fdebug%3D1
+    origin=other       load the game from the OTHER loopback name (localhost <-> 127.0.0.1): the
+                       frame is then cross-origin, as on itch.io (focus rules, storage partition)
+    sandbox=1          sandbox="allow-scripts": storage is blocked inside the frame, every
+                       localStorage access throws. The game must start and play without saving.
+
+  For automated checks: window.__embed = { frame, size(w, h), scroll(), focus(), keys, game() }
+  (game() returns the frame's __game when the frame is same-origin, otherwise null).
 -->
 <style>
   body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #22252b; color: #e8e8e8; min-height: 300vh; min-width: 150vw; }
-  header { position: fixed; left: 0; top: 0; right: 0; background: #14161a; padding: 8px 12px; z-index: 5; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  #scroll.bad { color: #ff6b6b; font-weight: 700; }
-  main { padding: 64px 20px 20px; }
+  header { position: fixed; left: 0; top: 0; right: 0; background: #14161a; padding: 8px 12px; z-index: 5; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; }
+  header b { font-variant-numeric: tabular-nums; }
+  .bad { color: #ff6b6b; font-weight: 700; }
+  .good { color: #7bd88f; }
+  main { padding: 96px 20px 20px; }
   iframe { display: block; border: 0; background: #000; }
   button { font: inherit; }
   p { max-width: 60em; }
@@ -27,6 +41,8 @@
 <body>
 <header>
   <span>host scroll: <b id="scroll">0, 0</b></span>
+  <span>focus: <b id="focus">host page</b></span>
+  <span>keys seen by the host: <b id="keys">0</b></span>
   <span>frame: <b id="size"></b></span>
   <button data-w="960" data-h="600">960 x 600</button>
   <button data-w="640" data-h="360">640 x 360</button>
@@ -37,33 +53,68 @@
 </header>
 <main>
   <iframe id="frame" title="game" allow="autoplay; fullscreen"></iframe>
+  <p id="what"></p>
   <p>Host page content below the frame. This page is 3 screens tall and 1.5 screens wide on purpose.
-     Click inside the game, then press the arrow keys and Space, and drag with touch: the host scroll read-out above must stay at 0, 0.</p>
+     Click inside the game, then press the arrow keys, W A S D and Space, and drag with touch or the mouse:
+     the host scroll read-out above must stay at 0, 0, "focus" must say "in the frame", and the key counter must stop counting.</p>
 </main>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
   var frame = document.getElementById('frame');
+  var keys = 0;
+
   function size(w, h) {
     frame.style.width = w + 'px'; frame.style.height = h + 'px';
     document.getElementById('size').textContent = w + ' x ' + h;
   }
   size(Number(q.get('w')) || 960, Number(q.get('h')) || 600);
-  frame.src = q.get('src') || '../index.html';
+
+  // the game URL: relative to this page, optionally on the other loopback name (cross-origin)
+  var src = new URL(q.get('src') || '../index.html', location.href);
+  var cross = false;
+  if (q.get('origin') === 'other') {
+    if (src.hostname === 'localhost') { src.hostname = '127.0.0.1'; cross = true; }
+    else if (src.hostname === '127.0.0.1' || src.hostname === '[::1]') { src.hostname = 'localhost'; cross = true; }
+  }
+  var sandbox = q.get('sandbox') === '1';
+  if (sandbox) frame.setAttribute('sandbox', 'allow-scripts');
+  frame.src = src.href;
+  document.getElementById('what').textContent = 'Frame: ' + src.href +
+    (sandbox ? '  ·  sandboxed (storage blocked)' : '') +
+    (cross ? '  ·  cross-origin' : (q.get('origin') === 'other' ? '  ·  origin=other needs a localhost or 127.0.0.1 address' : ''));
+
   Array.prototype.forEach.call(document.querySelectorAll('button[data-w]'), function (b) {
     b.addEventListener('click', function () { size(Number(b.dataset.w), Number(b.dataset.h)); });
   });
   document.getElementById('top').addEventListener('click', function () { window.scrollTo(0, 0); });
-  var el = document.getElementById('scroll');
+
+  var elScroll = document.getElementById('scroll'), elFocus = document.getElementById('focus'), elKeys = document.getElementById('keys');
+  function inFrame() { return document.activeElement === frame; }
   function show() {
     var x = Math.round(window.scrollX), y = Math.round(window.scrollY);
-    el.textContent = x + ', ' + y;
-    el.className = (x || y) ? 'bad' : '';
+    elScroll.textContent = x + ', ' + y;
+    elScroll.className = (x || y) ? 'bad' : '';
+    elFocus.textContent = inFrame() ? 'in the frame' : 'host page';
+    elFocus.className = inFrame() ? 'good' : '';
+    elKeys.textContent = String(keys);
   }
   window.addEventListener('scroll', show, { passive: true });
+  window.addEventListener('keydown', function () { keys++; show(); });   // only while the HOST has the focus
+  window.addEventListener('blur', function () { setTimeout(show, 0); });  // focus moved into the frame
+  window.addEventListener('focus', show);
+  setInterval(show, 250);
   show();
-  // for automated checks
-  window.__embed = { frame: frame, size: size, scroll: function () { return { x: window.scrollX, y: window.scrollY }; } };
+
+  window.__embed = {
+    frame: frame,
+    size: size,
+    scroll: function () { return { x: window.scrollX, y: window.scrollY }; },
+    focus: function () { return inFrame() ? 'frame' : 'host'; },
+    get keys() { return keys; },
+    /** The game's debug hooks, when the frame is same-origin; null otherwise. */
+    game: function () { try { return frame.contentWindow.__game || null; } catch (e) { return null; } }
+  };
 })();
 </script>
 </body>

@@ -38,6 +38,7 @@
     snap: 0.0002,         // s: a frame interval this close to 1/60 s (half of it: to 1/120 s) is taken as exact
     stall: 0.25,          // s: a longer frame interval is cut to this (D.1), then the step cap drops the rest
     prewarmMs: 4,         // ms per frame spent pre-baking sprites after a resize
+    safePoll: 30,         // frames between two looks at the safe-area insets (they have no change event)
     maxPixels: 16e6       // backing-store budget in pixels. Only a window larger than about 2800 x 1400 CSS px
                           //   at 2x reaches it; the backing scale is then lowered so that the canvas stays
                           //   inside it (iOS refuses canvases above 16.7 million pixels)
@@ -51,6 +52,7 @@
   // what the current layout was made for (see App.resize)
   var cur = { w: 0, h: 0, dpr: 0, top: -1, right: -1, bottom: -1, left: -1 };
   var seenW = -1, seenH = -1, seenDpr = -1;       // raw values at the last look (the per-frame poll)
+  var pollN = 0;                                  // frames since the safe-area insets were last read
   var scratchSafe = { top: 0, right: 0, bottom: 0, left: 0 };
 
   var App = {
@@ -66,6 +68,7 @@
     debugRun: false,      // true: no load, no save
     seed: 0,
     loadedSave: false,    // this session started from a save
+    saveProblem: '',      // why a stored save was not used ('' = none was dropped). Diagnosis only: the player sees nothing
 
     // ---- boot -------------------------------------------------------------------
     boot: function () {
@@ -120,17 +123,21 @@
       var seed = opts.seed != null ? opts.seed : randomSeed();
       var state = null;
       App.loadedSave = false;
+      App.saveProblem = '';
       if (opts.save) {
         try {
           state = FTS.Sim.create({ seed: seed, save: opts.save });
-          if (!state || FTS.Sim.check(state).length) state = null;
-        } catch (e) { state = null; }
+          var bad = state ? FTS.Sim.check(state) : ['Sim.create returned nothing'];
+          if (bad.length && state) { settleLoadedPads(state); bad = FTS.Sim.check(state); }
+          if (bad.length) { App.saveProblem = String(bad[0]); state = null; }
+        } catch (e) { App.saveProblem = String(e && e.message ? e.message : e); state = null; }
         App.loadedSave = !!state;
       }
       if (!state) state = FTS.Sim.create({ seed: seed, save: null });
       App.seed = seed;
       App.state = state;
-      App.bot = FTS.Bot.create({ seed: seed });
+      // the bot is a test tool: a game must start without it
+      try { App.bot = FTS.Bot.create({ seed: seed }); } catch (e) { App.bot = null; fail(e, 'Bot.create'); }
       App.frozen = false;
       resetClock();
       App.syncPresentation();
@@ -418,6 +425,22 @@
 
   function randomSeed() { return ((Date.now() % 0x7fffffff) ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0; }
 
+  /**
+   * WORKAROUND for a gap in Sim.create({ save }) (logged as a request in docs/notes/shell.md):
+   * a pad that has bought levels and is not on offer comes back in the state 'hidden' instead
+   * of 'sunk' / 'done', Sim.check then reports "pad ... is hidden at level N", and every save
+   * with at least one such pad (that is: nearly every save) would be dropped. This puts those
+   * pads into the state CONTRACT B.1 defines for them. It runs only for a freshly rebuilt
+   * state that fails Sim.check, and does nothing once the rebuild sets the states itself.
+   */
+  function settleLoadedPads(state) {
+    var pads = state.pads || [];
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      if (p && p.state === 'hidden' && p.level > 0) p.state = p.level >= p.maxLevel ? 'done' : 'sunk';
+    }
+  }
+
   function saveNow() {
     if (!App.state || App.debugRun) return;
     try { FTS.Save.save(App.state); } catch (e) { /* storage is never a reason to fail */ }
@@ -425,10 +448,15 @@
 
   function onResize() { App.resize(false); }
 
-  /** Once per frame: three property reads tell whether the canvas box or the pixel ratio changed. */
+  /**
+   * Once per frame: three property reads tell whether the canvas box or the pixel ratio changed.
+   * The safe-area insets have no event and no cheap test (a phone turned from one landscape to
+   * the other keeps its size and swaps them), so they are read again twice a second.
+   */
   function pollResize() {
     var canvas = App.canvas;
-    if (canvas.clientWidth !== seenW || canvas.clientHeight !== seenH || (window.devicePixelRatio || 1) !== seenDpr) App.resize(false);
+    if (canvas.clientWidth !== seenW || canvas.clientHeight !== seenH || (window.devicePixelRatio || 1) !== seenDpr ||
+        ++pollN >= TUNE.safePoll) { pollN = 0; App.resize(false); }
   }
 
   /** devicePixelRatio has no event of its own: a one-shot media query, armed again after each change. */
