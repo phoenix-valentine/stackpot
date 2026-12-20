@@ -1309,7 +1309,11 @@
       state.customers.push(cu);
     }
     cu.id = state.nextId++; cu.alive = true;
-    cu.look = RNG.int(state.rng, C.stand.customerLooks);
+    // never the same look as the customer in front of it in the queue (same number of random draws either way)
+    var q = state.counters[c].queue, before = -1, i;
+    for (i = 0; q.length > 0 && i < state.customers.length; i++) if (state.customers[i].alive && state.customers[i].id === q[q.length - 1]) before = state.customers[i].look;
+    cu.look = before < 0 ? RNG.int(state.rng, C.stand.customerLooks)
+                         : (before + 1 + RNG.int(state.rng, C.stand.customerLooks - 1)) % C.stand.customerLooks;
     cu.counter = c; cu.state = 'walkIn'; cu.slot = slot;
     cu.x = cu.px = lay.spawn.x; cu.y = cu.py = lay.spawn.y;
     cu.faceX = lay.slots[0].x >= lay.spawn.x ? 1 : -1;

@@ -7,6 +7,8 @@
  *   node test/sim.test.js --minutes=14    shorter games
  *   node test/sim.test.js --verbose       print every purchase time per seed
  *   node test/sim.test.js --only=rules    only part 5 (the direct rule checks); --only=play: only part 4
+ *   node test/sim.test.js --only=play --part=focused   one third of part 4: focused | careless | determinism
+ *                                         (run the three and --only=rules side by side: all done in ~12 s)
  *   node test/sim.test.js --family=pads   only the rule families whose name contains this text
  *   node test/sim.test.js --html=index.sim.html   the built page to compare with the sources
  *                                         (default index.html; --html=none skips that check)
@@ -463,6 +465,13 @@ function play(seed, minutes, careless, checkEvery, F) {
 function runPlaythroughs() {
   const seeds = Number(args.seeds) || C.sim.testSeeds;
   const minutes = Number(args.minutes) || C.sim.testMinutes;
+  const part = p => args.part === undefined || args.part === p;
+  if (part('focused')) playFocused(seeds, minutes);
+  if (part('careless')) playCareless(seeds, minutes);
+  if (part('determinism')) playDeterminism(minutes);
+}
+
+function playFocused(seeds, minutes) {
   const names = FTS.Events.ENUMS.milestones;
   const runs = [];
   const t0 = Date.now();
@@ -507,16 +516,18 @@ function runPlaythroughs() {
     console.log('  escalation, last minute before the finale / first minute (medians): coins x' + (m('coins') || 0).toFixed(1) +
       ' (need 20), fruit sold x' + (m('sold') || 0).toFixed(1) + ' (need 5), objects in motion x' + (m('moving') || 0).toFixed(1) + ' (need 2.5)');
   }
+}
 
-  // ---- careless bot ----
+function playCareless(seeds, minutes) {
   const careless = [];
   for (let i = 0; i < seeds; i++) careless.push(play(2000 + i * 41, minutes, true, 30));
   const cMed = median(careless.map(r => r.stats.milestones.goldenTree));
   console.log('  careless bot: Golden Tree median ' + clock(cMed) + '  (' + careless.map(r => clock(r.stats.milestones.goldenTree)).join(' ') + ')');
   careless.forEach((r, i) => ok(r.problems.length === 0, 'careless seed ' + (2000 + i * 41) + ' conservation / sanity: ' + r.problems[0]));
   ok(cMed != null && cMed <= 1080, 'careless bot reaches the Golden Tree by 18:00 (median ' + clock(cMed) + ')');
+}
 
-  // ---- determinism ----
+function playDeterminism(minutes) {
   const dm = Math.min(minutes, 6);
   const d1 = play(4242, dm, false, 600), d2 = play(4242, dm, false, 600);
   ok(d1.json === d2.json, 'the same seed gives the same final state');

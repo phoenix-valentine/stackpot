@@ -66,7 +66,6 @@
       try {
         var obj = FTS.Sim.toSave(state);
         if (!obj || typeof obj !== 'object') return false;
-        obj.balance += payingCost(state);                    // a purchase in mid-payment is saved as "not made"
         obj.mute = !!FTS.Audio.isMuted();
         text = JSON.stringify(obj);
       } catch (e) { Save.lastOk = false; return false; }
@@ -106,17 +105,6 @@
   /** The storage object, or null. Merely reading window.localStorage can throw. */
   function store() {
     try { return window.localStorage || null; } catch (e) { return null; }
-  }
-
-  /** Coins that have left the balance for purchases which are not bought yet (pads in state 'paying'). */
-  function payingCost(state) {
-    var pads = state.pads, sum = 0;
-    if (!pads) return 0;
-    for (var i = 0; i < pads.length; i++) {
-      var p = pads[i];
-      if (p && p.state === 'paying' && p.cost > 0 && p.purchase >= 0 && !state.bought[p.purchase]) sum += p.cost;
-    }
-    return sum;
   }
 
   // ---- shape check of a loaded value (CONTRACT B.4 "Saving") ---------------------------

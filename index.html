@@ -2233,7 +2233,11 @@ try {
       state.customers.push(cu);
     }
     cu.id = state.nextId++; cu.alive = true;
-    cu.look = RNG.int(state.rng, C.stand.customerLooks);
+    // never the same look as the customer in front of it in the queue (same number of random draws either way)
+    var q = state.counters[c].queue, before = -1, i;
+    for (i = 0; q.length > 0 && i < state.customers.length; i++) if (state.customers[i].alive && state.customers[i].id === q[q.length - 1]) before = state.customers[i].look;
+    cu.look = before < 0 ? RNG.int(state.rng, C.stand.customerLooks)
+                         : (before + 1 + RNG.int(state.rng, C.stand.customerLooks - 1)) % C.stand.customerLooks;
     cu.counter = c; cu.state = 'walkIn'; cu.slot = slot;
     cu.x = cu.px = lay.spawn.x; cu.y = cu.py = lay.spawn.y;
     cu.faceX = lay.slots[0].x >= lay.spawn.x ? 1 : -1;
@@ -14612,7 +14616,6 @@ try {
       try {
         var obj = FTS.Sim.toSave(state);
         if (!obj || typeof obj !== 'object') return false;
-        obj.balance += payingCost(state);                    // a purchase in mid-payment is saved as "not made"
         obj.mute = !!FTS.Audio.isMuted();
         text = JSON.stringify(obj);
       } catch (e) { Save.lastOk = false; return false; }
@@ -14652,17 +14655,6 @@ try {
   /** The storage object, or null. Merely reading window.localStorage can throw. */
   function store() {
     try { return window.localStorage || null; } catch (e) { return null; }
-  }
-
-  /** Coins that have left the balance for purchases which are not bought yet (pads in state 'paying'). */
-  function payingCost(state) {
-    var pads = state.pads, sum = 0;
-    if (!pads) return 0;
-    for (var i = 0; i < pads.length; i++) {
-      var p = pads[i];
-      if (p && p.state === 'paying' && p.cost > 0 && p.purchase >= 0 && !state.bought[p.purchase]) sum += p.cost;
-    }
-    return sum;
   }
 
   // ---- shape check of a loaded value (CONTRACT B.4 "Saving") ---------------------------
