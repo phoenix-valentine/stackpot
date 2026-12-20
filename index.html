@@ -2489,9 +2489,8 @@ try {
                                (TUNE.guideHoldUnload && p.inDelivery && state.stand.stock.length < eff.storageCap))) {
       g.kind = 'delivery'; g.x = Ls.deliveryPoint.x; g.y = Ls.deliveryPoint.y; return;
     }
-    if (state.matValue > 0 || (TUNE.guideMatOnService && (state.counters[0].servingId !== -1 || state.counters[1].servingId !== -1))) {
-      g.kind = 'mat'; g.x = Ls.matPoint.x; g.y = Ls.matPoint.y; return;
-    }
+    // An affordable pad comes BEFORE the coin mat (GDD §12 lists them the other way round): customers keep
+    // paying, so coins lie on the mat nearly all the time and the arrow would never show the first upgrade.
     var best = -1;
     for (i = 0; i < state.pads.length; i++) {
       var pad = state.pads[i];
@@ -2499,6 +2498,9 @@ try {
       if (best < 0 || pad.purchase < state.pads[best].purchase) best = i;     // costs never decrease along the order
     }
     if (best >= 0) { g.kind = 'pad'; g.pad = best; g.x = state.pads[best].x; g.y = state.pads[best].y; return; }
+    if (state.matValue > 0 || (TUNE.guideMatOnService && (state.counters[0].servingId !== -1 || state.counters[1].servingId !== -1))) {
+      g.kind = 'mat'; g.x = Ls.matPoint.x; g.y = Ls.matPoint.y; return;
+    }
     if (ground) { g.kind = 'drop'; g.x = (eff.drop.x0 + eff.drop.x1) / 2; g.y = (eff.drop.y0 + eff.drop.y1) / 2; return; }
     g.kind = 'spin'; g.x = C.layout.spinSpot.x; g.y = C.layout.spinSpot.y;
   }
@@ -3860,7 +3862,7 @@ try {
     var hCoat = C.cats.coats[C.cats.haulerCoats[0]];
     var iconFrom = {
       haulerCat: 'cat_carry_f:' + hCoat, leverCat: 'cat_pull:' + C.cats.coats[C.cats.leverCoat],
-      cashierCat: 'cat_sweep:' + C.cats.coats[C.cats.cashierCoat], catBackpacks: 'cat_idle_f:' + hCoat + '_pack',
+      cashierCat: 'cat_sweep:' + C.cats.coats[C.cats.cashierCoat], catBackpacks: 'cat_idle_b:' + hCoat + '_pack',
       biggerBasket: 'basket:l', newFruits: 'sym_peach', luckyClover: 'clover', signboard: 'signboard', secondCounter: 'counter'
     };
     for (i = 0; i < C.pads.length; i++) {
@@ -10804,7 +10806,7 @@ try {
   var S3 = { x: 0, y: 0, z: 0 }, SC = { sx: 1, sy: 1 }, PV = { shown: 0, scale: 1, lift: 0, check: 0, checkScale: 1 };
   var FP = { x: 0, y: 0, s: 1, sx: 1, sy: 1, rot: 0, alpha: 1, vis: true, wait: false, shadow: false, gx: 0, gy: 0, z: 0, mode: 0, type: 0 };
   var RL = { p: 0, speed: 0, N: 0, moving: false, pulse: 1, type: 0 };
-  var SL = { x: 0, y: 0, crate: 0 };
+  var SL = { x: 0, y: 0, crate: 0 }, VW = { x0: 0, y0: 0, x1: 0, y1: 0 };
   var ppu = 32, OX = 0, OY = 0, T = 0, CLK = 0;
   function X(x) { return OX + x * ppu; }
   function Y(y) { return OY + y * ppu; }
@@ -11306,7 +11308,7 @@ try {
     if (pulse > 1.004) {                             // a matched symbol: glow under it, in step with its pulse
       var g = clamp01((pulse - 1) / VT.reel.pulsePair);
       d0('gold'); D.alpha = 0.3 + 0.6 * g; D.scale = RT.reelGlow * (0.85 + 0.3 * g);
-      SP.draw(ctx, 'p_glow', cx, cy, D);
+      SP.draw(ctx, 'p_glow', cx, cy - 0.06 * ppu, D);     // the symbol sits that much above the cell centre (rarity band below)
     }
     d0(); D.scale = pulse; D.sy = stretch;
     SP.draw(ctx, SYM[type], cx, cy, D);
@@ -11351,7 +11353,10 @@ try {
       x0 = side ? STAND.x + Z.w / 2 + 0.05 : 0;
       span = (side ? C.world.w : STAND.x - Z.w / 2 - 0.05) - x0;
       n = Math.max(1, Math.round(span));
-      for (i = 0; i < n; i++) {
+      // on wide screens it runs on along the fence instead of ending in mid-air
+      View.visibleWorld(VW);
+      var i0 = side ? 0 : Math.min(0, Math.floor((VW.x0 - x0) * n / span)), i1 = side ? Math.max(n, Math.ceil((VW.x1 - x0) * n / span)) : n;
+      for (i = i0; i < i1; i++) {
         d0(); D.sx = span / n; D.sy = Math.min(1, s);
         SP.draw(ctx, 'bunting', X(x0 + i * span / n), y, D);
       }
@@ -11458,10 +11463,20 @@ try {
       var bx = x + bb.x * ppu, by = y - (bb.z + bob) * ppu;
       d0(); D.scale = bs; D.alpha = al;
       SP.draw(ctx, 'bubble', bx, by, D);
-      var ph = T / AT.bubbleSwap + cu.id * 0.31, type = vm.unl[(Math.floor(ph) + cu.id) % vm.unl.length], fr = ph - Math.floor(ph);
+      var ph = T / AT.bubbleSwap + cu.id * 0.31, type = bubbleFruit(Math.floor(ph) + cu.id), fr = ph - Math.floor(ph);
       d0(); D.scale = 0.5 * bs * (still ? 1 : popIn(fr * AT.bubbleSwap / 0.3)); D.alpha = al;
       SP.draw(ctx, SYM[type], bx + 0.27 * bs * ppu, by - 0.5 * bs * ppu, D);
     }
+  }
+
+  /** A yellow or orange ball in a white cloud looks like a fried egg: the bubble skips those fruits. */
+  function bubbleFruit(k) {
+    var n = vm.unl.length, i, id;
+    for (i = 0; i < n; i++) {
+      id = C.fruits[vm.unl[(k + i) % n]].id;
+      if (id !== 'orange' && id !== 'lemon') return vm.unl[(k + i) % n];
+    }
+    return vm.unl[k % n];
   }
 
   function drawBodies(ctx, state) {
@@ -13268,7 +13283,8 @@ try {
       m = p.sc * ppu;                               // generous cull margin: no sprite is larger than 1 u
       if (X < -m || X > w + m || Y < -m || Y > h + m) continue;
       s = SPR[p.spr];
-      if (s.stamp !== drawStamp) prepare(s, ppu);
+      // the cache may drop a canvas (width 0) between two draws of one frame, right after a resize
+      if (s.stamp !== drawStamp || (s.ok && s.cv.width === 0)) prepare(s, ppu);
       if (!s.ok) { SP.draw(ctx, s.name, X, Y); continue; }   // unknown name: magenta marker + Sprites.missing
       any = true;
       ctx.globalAlpha = p.al > 1 ? 1 : p.al;
@@ -15223,7 +15239,6 @@ try {
         try {
           state = FTS.Sim.create({ seed: seed, save: opts.save });
           var bad = state ? FTS.Sim.check(state) : ['Sim.create returned nothing'];
-          if (bad.length && state) { settleLoadedPads(state); bad = FTS.Sim.check(state); }
           if (bad.length) { App.saveProblem = String(bad[0]); state = null; }
         } catch (e) { App.saveProblem = String(e && e.message ? e.message : e); state = null; }
         App.loadedSave = !!state;
@@ -15519,22 +15534,6 @@ try {
   }
 
   function randomSeed() { return ((Date.now() % 0x7fffffff) ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0; }
-
-  /**
-   * WORKAROUND for a gap in Sim.create({ save }) (logged as a request in docs/notes/shell.md):
-   * a pad that has bought levels and is not on offer comes back in the state 'hidden' instead
-   * of 'sunk' / 'done', Sim.check then reports "pad ... is hidden at level N", and every save
-   * with at least one such pad (that is: nearly every save) would be dropped. This puts those
-   * pads into the state CONTRACT B.1 defines for them. It runs only for a freshly rebuilt
-   * state that fails Sim.check, and does nothing once the rebuild sets the states itself.
-   */
-  function settleLoadedPads(state) {
-    var pads = state.pads || [];
-    for (var i = 0; i < pads.length; i++) {
-      var p = pads[i];
-      if (p && p.state === 'hidden' && p.level > 0) p.state = p.level >= p.maxLevel ? 'done' : 'sunk';
-    }
-  }
 
   function saveNow() {
     if (!App.state || App.debugRun) return;

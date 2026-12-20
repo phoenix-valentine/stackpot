@@ -128,7 +128,6 @@
         try {
           state = FTS.Sim.create({ seed: seed, save: opts.save });
           var bad = state ? FTS.Sim.check(state) : ['Sim.create returned nothing'];
-          if (bad.length && state) { settleLoadedPads(state); bad = FTS.Sim.check(state); }
           if (bad.length) { App.saveProblem = String(bad[0]); state = null; }
         } catch (e) { App.saveProblem = String(e && e.message ? e.message : e); state = null; }
         App.loadedSave = !!state;
@@ -424,22 +423,6 @@
   }
 
   function randomSeed() { return ((Date.now() % 0x7fffffff) ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0; }
-
-  /**
-   * WORKAROUND for a gap in Sim.create({ save }) (logged as a request in docs/notes/shell.md):
-   * a pad that has bought levels and is not on offer comes back in the state 'hidden' instead
-   * of 'sunk' / 'done', Sim.check then reports "pad ... is hidden at level N", and every save
-   * with at least one such pad (that is: nearly every save) would be dropped. This puts those
-   * pads into the state CONTRACT B.1 defines for them. It runs only for a freshly rebuilt
-   * state that fails Sim.check, and does nothing once the rebuild sets the states itself.
-   */
-  function settleLoadedPads(state) {
-    var pads = state.pads || [];
-    for (var i = 0; i < pads.length; i++) {
-      var p = pads[i];
-      if (p && p.state === 'hidden' && p.level > 0) p.state = p.level >= p.maxLevel ? 'done' : 'sunk';
-    }
-  }
 
   function saveNow() {
     if (!App.state || App.debugRun) return;

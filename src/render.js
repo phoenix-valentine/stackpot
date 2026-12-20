@@ -170,7 +170,7 @@
   var S3 = { x: 0, y: 0, z: 0 }, SC = { sx: 1, sy: 1 }, PV = { shown: 0, scale: 1, lift: 0, check: 0, checkScale: 1 };
   var FP = { x: 0, y: 0, s: 1, sx: 1, sy: 1, rot: 0, alpha: 1, vis: true, wait: false, shadow: false, gx: 0, gy: 0, z: 0, mode: 0, type: 0 };
   var RL = { p: 0, speed: 0, N: 0, moving: false, pulse: 1, type: 0 };
-  var SL = { x: 0, y: 0, crate: 0 };
+  var SL = { x: 0, y: 0, crate: 0 }, VW = { x0: 0, y0: 0, x1: 0, y1: 0 };
   var ppu = 32, OX = 0, OY = 0, T = 0, CLK = 0;
   function X(x) { return OX + x * ppu; }
   function Y(y) { return OY + y * ppu; }
@@ -672,7 +672,7 @@
     if (pulse > 1.004) {                             // a matched symbol: glow under it, in step with its pulse
       var g = clamp01((pulse - 1) / VT.reel.pulsePair);
       d0('gold'); D.alpha = 0.3 + 0.6 * g; D.scale = RT.reelGlow * (0.85 + 0.3 * g);
-      SP.draw(ctx, 'p_glow', cx, cy, D);
+      SP.draw(ctx, 'p_glow', cx, cy - 0.06 * ppu, D);     // the symbol sits that much above the cell centre (rarity band below)
     }
     d0(); D.scale = pulse; D.sy = stretch;
     SP.draw(ctx, SYM[type], cx, cy, D);
@@ -717,7 +717,10 @@
       x0 = side ? STAND.x + Z.w / 2 + 0.05 : 0;
       span = (side ? C.world.w : STAND.x - Z.w / 2 - 0.05) - x0;
       n = Math.max(1, Math.round(span));
-      for (i = 0; i < n; i++) {
+      // on wide screens it runs on along the fence instead of ending in mid-air
+      View.visibleWorld(VW);
+      var i0 = side ? 0 : Math.min(0, Math.floor((VW.x0 - x0) * n / span)), i1 = side ? Math.max(n, Math.ceil((VW.x1 - x0) * n / span)) : n;
+      for (i = i0; i < i1; i++) {
         d0(); D.sx = span / n; D.sy = Math.min(1, s);
         SP.draw(ctx, 'bunting', X(x0 + i * span / n), y, D);
       }
@@ -824,10 +827,20 @@
       var bx = x + bb.x * ppu, by = y - (bb.z + bob) * ppu;
       d0(); D.scale = bs; D.alpha = al;
       SP.draw(ctx, 'bubble', bx, by, D);
-      var ph = T / AT.bubbleSwap + cu.id * 0.31, type = vm.unl[(Math.floor(ph) + cu.id) % vm.unl.length], fr = ph - Math.floor(ph);
+      var ph = T / AT.bubbleSwap + cu.id * 0.31, type = bubbleFruit(Math.floor(ph) + cu.id), fr = ph - Math.floor(ph);
       d0(); D.scale = 0.5 * bs * (still ? 1 : popIn(fr * AT.bubbleSwap / 0.3)); D.alpha = al;
       SP.draw(ctx, SYM[type], bx + 0.27 * bs * ppu, by - 0.5 * bs * ppu, D);
     }
+  }
+
+  /** A yellow or orange ball in a white cloud looks like a fried egg: the bubble skips those fruits. */
+  function bubbleFruit(k) {
+    var n = vm.unl.length, i, id;
+    for (i = 0; i < n; i++) {
+      id = C.fruits[vm.unl[(k + i) % n]].id;
+      if (id !== 'orange' && id !== 'lemon') return vm.unl[(k + i) % n];
+    }
+    return vm.unl[k % n];
   }
 
   function drawBodies(ctx, state) {

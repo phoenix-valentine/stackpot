@@ -1575,7 +1575,8 @@
       m = p.sc * ppu;                               // generous cull margin: no sprite is larger than 1 u
       if (X < -m || X > w + m || Y < -m || Y > h + m) continue;
       s = SPR[p.spr];
-      if (s.stamp !== drawStamp) prepare(s, ppu);
+      // the cache may drop a canvas (width 0) between two draws of one frame, right after a resize
+      if (s.stamp !== drawStamp || (s.ok && s.cv.width === 0)) prepare(s, ppu);
       if (!s.ok) { SP.draw(ctx, s.name, X, Y); continue; }   // unknown name: magenta marker + Sprites.missing
       any = true;
       ctx.globalAlpha = p.al > 1 ? 1 : p.al;

@@ -1565,9 +1565,8 @@
                                (TUNE.guideHoldUnload && p.inDelivery && state.stand.stock.length < eff.storageCap))) {
       g.kind = 'delivery'; g.x = Ls.deliveryPoint.x; g.y = Ls.deliveryPoint.y; return;
     }
-    if (state.matValue > 0 || (TUNE.guideMatOnService && (state.counters[0].servingId !== -1 || state.counters[1].servingId !== -1))) {
-      g.kind = 'mat'; g.x = Ls.matPoint.x; g.y = Ls.matPoint.y; return;
-    }
+    // An affordable pad comes BEFORE the coin mat (GDD §12 lists them the other way round): customers keep
+    // paying, so coins lie on the mat nearly all the time and the arrow would never show the first upgrade.
     var best = -1;
     for (i = 0; i < state.pads.length; i++) {
       var pad = state.pads[i];
@@ -1575,6 +1574,9 @@
       if (best < 0 || pad.purchase < state.pads[best].purchase) best = i;     // costs never decrease along the order
     }
     if (best >= 0) { g.kind = 'pad'; g.pad = best; g.x = state.pads[best].x; g.y = state.pads[best].y; return; }
+    if (state.matValue > 0 || (TUNE.guideMatOnService && (state.counters[0].servingId !== -1 || state.counters[1].servingId !== -1))) {
+      g.kind = 'mat'; g.x = Ls.matPoint.x; g.y = Ls.matPoint.y; return;
+    }
     if (ground) { g.kind = 'drop'; g.x = (eff.drop.x0 + eff.drop.x1) / 2; g.y = (eff.drop.y0 + eff.drop.y1) / 2; return; }
     g.kind = 'spin'; g.x = C.layout.spinSpot.x; g.y = C.layout.spinSpot.y;
   }

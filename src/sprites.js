@@ -349,7 +349,7 @@
     var hCoat = C.cats.coats[C.cats.haulerCoats[0]];
     var iconFrom = {
       haulerCat: 'cat_carry_f:' + hCoat, leverCat: 'cat_pull:' + C.cats.coats[C.cats.leverCoat],
-      cashierCat: 'cat_sweep:' + C.cats.coats[C.cats.cashierCoat], catBackpacks: 'cat_idle_f:' + hCoat + '_pack',
+      cashierCat: 'cat_sweep:' + C.cats.coats[C.cats.cashierCoat], catBackpacks: 'cat_idle_b:' + hCoat + '_pack',
       biggerBasket: 'basket:l', newFruits: 'sym_peach', luckyClover: 'clover', signboard: 'signboard', secondCounter: 'counter'
     };
     for (i = 0; i < C.pads.length; i++) {

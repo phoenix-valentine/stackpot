@@ -1185,7 +1185,7 @@ Generated from `FTS.Sprites.MANIFEST`. Size in u; anchor as a fraction of the bo
 | `padicon_leverCat` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Lever Cat = the stamped cat_pull:calico |
 | `padicon_goldenTree` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Golden Tree |
 | `padicon_haulerCat` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Hauler Cat = the stamped cat_carry_f:ginger |
-| `padicon_catBackpacks` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Cat Backpacks = the stamped cat_idle_f:ginger_pack |
+| `padicon_catBackpacks` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Cat Backpacks = the stamped cat_idle_b:ginger_pack |
 | `padicon_signboard` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Signboard = the stamped signboard |
 | `padicon_biggerStand` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Bigger Stand |
 | `padicon_cashierCat` | 0.7 × 0.7 | 0.5, 0.5 | yes | — | pad icon: Cashier Cat = the stamped cat_sweep:siamese |

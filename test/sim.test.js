@@ -1352,6 +1352,252 @@ family('ground cap: the tree pauses above it and resumes at it, at every Bushier
   }
 });
 
+/** Input that lets the bot play (used to reach the first coins). */
+function firstCoins(W) { const bot = W.F.Bot.create({ seed: 1 }), v = { x: 0, y: 0 }; return () => { W.F.Bot.move(bot, W.s, v); return v; }; }
+const steady = (list, d) => list.length > 1 && list.slice(1).every((x, i) => x - list[i] === d);
+
+family('carrying: stack caps, pick-up radius and cadence, last in first out', function () {
+  for (let lv = 0; lv <= 2; lv++) {
+    const cap = C.player.stackCap[lv];
+    const W = world({ seed: 40 + lv, save: mkSave({ levels: { biggerBasket: lv, bushierTree: 2, oiledReels: 3 } }) });
+    W.putOn('spot');
+    W.until(() => W.ground().length >= cap + 8, 60 * 120);
+    W.ground().forEach(f => W.moveFruit(f, 7, 6));
+    W.put(7, 6); W.log.length = 0;
+    W.run(W.S(C.player.pickupInterval) * (cap + 4));
+    const picks = W.events('fruitCollect').filter(r => r.ev.who === 0).map(r => r.step);
+    ok(W.s.player.stack.length === cap, 'Bigger Basket ' + lv + ': the stack stops at ' + cap + ' (' + W.s.player.stack.length + ')');
+    ok(steady(picks, W.S(C.player.pickupInterval)), 'Bigger Basket ' + lv + ': one fruit every ' + C.player.pickupInterval + ' s');
+    ok(W.count('stackFull') === 1, 'Bigger Basket ' + lv + ': stackFull fires once');
+    if (lv === 0) {
+      const was = W.s.player.stack.slice();
+      W.log.length = 0; W.putOn('delivery'); W.run(W.S(C.player.unloadInterval) * 8);
+      const un = W.events('fruitUnload').filter(r => r.ev.who === 0);
+      ok(un.length === was.length && un.every((r, i) => r.ev.type === was[was.length - 1 - i]), 'unloading takes the top fruit first');
+      ok(steady(un.map(r => r.step), W.S(C.player.unloadInterval)), 'one fruit unloaded every ' + C.player.unloadInterval + ' s');
+    }
+    W.done('carrying at Bigger Basket ' + lv);
+  }
+  const W = world({ seed: 44 }), R = C.player.pickupRadius;
+  W.putOn('spot'); W.untilEvent('fruitLand', 600); W.putOn('away'); W.run(120);
+  const f = W.ground()[0];
+  W.ground().forEach(g => { if (g !== f) W.moveFruit(g, 9.5, 5); });
+  W.moveFruit(f, 4.5, 7); W.put(4.5 + R + 0.02, 7); W.run(30);
+  ok(f.alive && W.s.player.stack.length === 0, 'a fruit just outside ' + R + ' u stays on the ground');
+  W.put(4.5 + R - 0.02, 7); W.run(2);
+  ok(W.s.player.stack.length === 1, 'a fruit just inside ' + R + ' u is picked up');
+  W.done('pick-up radius');
+});
+
+family('stand and customers: storage, baskets, service time, arrivals, queues', function () {
+  for (let lv = 0; lv <= 2; lv++) {
+    const cap = C.stand.storage[lv];
+    const W = world({ seed: 50 + lv, save: mkSave({ levels: { biggerStand: lv }, stock: Array(cap).fill(0) }) });
+    W.putOn('away');
+    const sale = W.untilEvent('sale', 60 * 20);
+    ok(sale && sale.n === C.stand.basket[lv] && sale.value === sale.n * C.fruits[0].value, 'Bigger Stand ' + lv + ': a customer takes ' + C.stand.basket[lv] + ' fruit and pays their value');
+    W.done('stand ' + lv);
+  }
+  // a full stand keeps the rest on the player's head
+  const W = world({ seed: 53, tweak: K => { K.stand.customerInterval = [9999, 9999]; K.stand.startWaiting = 0; K.player.stackCap = [60, 60, 60]; } });
+  W.putOn('spot'); W.until(() => W.ground().length >= 20, 60 * 60);
+  W.C.player.pickupRadius = 100; W.until(() => W.s.player.stack.length >= 20, 60 * 20); W.C.player.pickupRadius = 0.001;
+  const had = W.s.player.stack.length;
+  W.putOn('delivery'); W.run(60 * 5);
+  ok(W.s.stand.stock.length <= C.stand.storage[0] && W.s.player.stack.length + W.s.stand.stock.length + W.s.tally.fruitSold === had, 'a full stand: nothing above ' + C.stand.storage[0] + ', nothing lost');
+  ok(W.s.player.blocked, 'the player is marked as blocked at a full stand');
+  W.done('full stand');
+  // arrivals: interval +-20 % per counter, queue at most 4
+  for (const sg of [0, 1]) for (const two of [0, 1]) {
+    const A = world({ seed: 54 + sg * 2 + two, tweak: K => { K.stand.storage = [1e6, 1e6, 1e6]; K.stand.basket = [1, 1, 1]; }, save: mkSave({ levels: { signboard: sg, secondCounter: two }, stock: Array(3000).fill(0) }) });
+    A.putOn('away'); A.checkEvery = 30;
+    A.run(60 * 200);
+    const iv = C.stand.customerInterval[sg], j = C.stand.intervalJitter;
+    for (let c = 0; c <= two; c++) {
+      const at = A.events('customerSpawn').filter(r => r.ev.counter === c).map(r => r.step / 60), gaps = at.slice(1).map((t, i) => t - at[i]);
+      const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+      ok(gaps.length > 40 && gaps.every(g => g >= iv * (1 - j) - 0.02 && g <= iv * (1 + j) + 0.02) && Math.abs(mean - iv) < iv * 0.05, 'Signboard ' + sg + ', counter ' + c + ': a customer every ' + iv + ' s +-20 % (mean ' + mean.toFixed(2) + ')');
+    }
+    ok(two === 1 || A.events('customerSpawn').every(r => r.ev.counter === 0), 'the second counter stays closed until it is bought');
+    A.done('arrivals');
+  }
+  const Q = world({ seed: 59 }); Q.putOn('away'); let top = 0;
+  Q.run(60 * 60, null, () => { top = Math.max(top, Q.s.counters[0].queue.length); });
+  ok(top === C.stand.queueMax && Q.count('customerLeave') === 0, 'an empty stand: the queue fills to ' + C.stand.queueMax + ' and nobody leaves');
+  Q.done('queue');
+});
+
+family('coins: at most 60 objects, value kept when merging, balance only on collection, Cashier sweep', function () {
+  const rich = C.fruits.findIndex(f => f.rarity === 4);
+  const W = world({ seed: 60, tweak: K => { K.stand.storage = [1e6, 1e6, 1e6]; }, save: mkSave({ levels: { signboard: 1, secondCounter: 1, newFruits: 4 }, stock: Array(900).fill(rich) }) });
+  W.putOn('away'); W.run(60 * 60);
+  ok(W.count('coinMerge') > 0 && W.s.coinsAlive === C.coins.maxObjects, 'the mat fills to ' + C.coins.maxObjects + ' objects and then merges');
+  ok(W.s.balance === 0 && W.s.matValue === W.s.tally.coinsEarned, 'uncollected coins keep their full value and never reach the balance');
+  const v = W.s.matValue; W.putOn('mat'); W.run(2);
+  ok(W.s.balance >= v && W.s.coinsAlive === 0, 'stepping on the mat collects all of it at once');
+  W.done('coins');
+  const K = world({ seed: 61, tweak: c => { c.stand.storage = [1e6, 1e6, 1e6]; }, save: mkSave({ levels: { cashierCat: 1 }, stock: Array(900).fill(0) }) });
+  K.putOn('away'); K.run(60 * 60);
+  const at = K.events('coinsCollect').map(r => r.step), gaps = at.slice(1).map((t, i) => t - at[i]);
+  ok(gaps.length > 5 && Math.min(...gaps) >= K.S(C.cats.cashier.interval), 'the Cashier Cat sweeps no more often than every ' + C.cats.cashier.interval + ' s');
+  ok(Math.max(...gaps) <= K.S(C.cats.cashier.interval) * 2 + 5, 'the Cashier Cat does not skip sweeps while sales go on');
+  K.done('cashier');
+});
+
+family('pads: opening order for all 25 purchases, dwell, cancel, payment, walking off', function () {
+  const W = world({ seed: 70 });
+  ok(W.s.pads.every(p => p.state === 'hidden'), 'no pad before the first coins');
+  W.until(() => W.s.flags.firstCoins, 60 * 60, firstCoins(W)); W.grant(20000); W.putOn('away'); W.run(2);
+  let orderOk = true, coins = W.s.balance;
+  for (let n = 0; n < 25; n++) {
+    const want = expectedOpen(W.s.bought, true), got = W.s.pads.filter(p => p.state === 'open').map(p => p.purchase).sort((a, b) => a - b);
+    if (want.join() !== got.join()) { orderOk = false; ok(false, 'after ' + n + ' purchases the open set is ' + got + ', expected ' + want); break; }
+    const pu = want[want.length - 1], id = C.purchases[pu].pad;         // buy the LAST one on offer: the hardest order
+    coins = W.s.balance;
+    W.putOn(id); W.run(W.S(C.padRules.dwell) + 1);
+    const paid = coins - W.s.balance;
+    W.putOn('away');                                                      // walks off at once: the upgrade still comes
+    const ev = W.untilEvent('purchase', W.S(C.padRules.payStream) + 3);
+    if (!ev || ev.purchase !== pu || paid < C.purchases[pu].cost) { orderOk = false; ok(false, 'purchase ' + (pu + 1) + ' failed (paid ' + paid + ')'); break; }
+    W.run(3);
+  }
+  ok(orderOk && W.s.boughtCount === 25, 'all 25 purchases open in the GDD order and apply after the player walks off');
+  W.done('pads');
+  const D = world({ seed: 71, save: mkSave({ balance: 14, coinsEarned: 14 }) });
+  D.putOn('away'); D.run(2);
+  D.putOn('biggerBasket'); D.run(120);
+  ok(D.s.boughtCount === 0 && D.s.balance === 14 && D.count('padDwellStart') === 0, 'one coin short: nothing is taken');
+  D.grant(1); D.run(2);
+  ok(D.count('padDwellStart') === 1, 'the pad starts by itself when the balance becomes enough');
+  D.run(10); D.putOn('away'); D.run(60);
+  ok(D.count('padDwellCancel') === 1 && D.s.balance === 15 && D.s.boughtCount === 0, 'leaving during the dwell cancels and costs nothing');
+  D.grant(1000); D.putOn('biggerBasket'); D.run(60 * 6);
+  ok(D.s.boughtCount === 1, 'standing on does not buy twice');
+  D.done('dwell');
+});
+
+family('cats: exclusive claims, caps, waiting at a full stand, naps, freed claims', function () {
+  for (const bp of [0, 1]) {
+    const cap = C.cats.hauler.stackCap[bp];
+    const W = world({ seed: 80 + bp, save: mkSave({ levels: { haulerCat: 4, catBackpacks: bp, leverCat: 1, bushierTree: 1, signboard: 1 } }) });
+    W.putOn('away'); let top = 0, dup = 0;
+    W.run(60 * 120, null, () => {
+      const t = W.s.cats.filter(c => c.target >= 0).map(c => c.target);
+      if (new Set(t).size !== t.length) dup++;
+      for (const c of W.s.cats) top = Math.max(top, c.stack.length);
+    });
+    ok(dup === 0, 'two cats never claim one fruit (Backpacks ' + bp + ')');
+    ok(top <= cap && top >= Math.min(cap, 4), 'hauler stacks reach at most ' + cap + ' (' + top + ')');
+    ok(W.s.tally.fruitSold > 20, 'the cats alone harvest, carry and sell (' + W.s.tally.fruitSold + ' sold in 2 min)');
+    W.done('haulers');
+  }
+  const F = world({ seed: 83, tweak: K => { K.stand.customerInterval = [9999, 9999]; K.stand.startWaiting = 0; }, save: mkSave({ levels: { haulerCat: 3, leverCat: 1 }, stock: Array(15).fill(0) }) });
+  F.putOn('away'); F.run(60 * 60);
+  const st = F.s.cats.filter(c => c.role === 'hauler').map(c => c.state);
+  ok(st.every(x => x === 'wait') && F.s.stand.stock.length === 15, 'haulers wait with their fruit at a full stand (' + st + ')');
+  F.done('full stand');
+  const N = world({ seed: 84, save: mkSave({ levels: { haulerCat: 2 } }) }); N.putOn('away'); N.run(60 * 20);
+  ok(N.s.cats.every(c => c.state === 'nap'), 'haulers nap when there is nothing to do');
+  N.done('nap');
+  const P = world({ seed: 85, save: mkSave({ levels: { haulerCat: 1 } }) });
+  P.putOn('spot'); P.until(() => P.s.cats[0].target >= 0, 60 * 60);
+  const id = P.s.cats[0].target, f = P.s.fruits.find(x => x.alive && x.id === id);
+  ok(!!f, 'a hauler claims a fruit');
+  if (f) { P.put(f.x, f.y); P.run(30); ok(P.s.cats[0].target !== id, 'a fruit the player takes frees the claim'); }
+  P.done('freed claim');
+});
+
+family('guide: the first trip, and the first pad as soon as it is affordable', function () {
+  for (const seed of [1037, 5, 6]) {
+    const W = world({ seed }), bot = W.F.Bot.create({ seed }), v = { x: 0, y: 0 }, kinds = [];
+    W.run(60 * 60, () => { W.F.Bot.move(bot, W.s, v); return v; }, () => { const g = W.s.guide, k = g.on ? g.kind : 'off'; if (kinds[kinds.length - 1] !== k) kinds.push(k); return W.s.flags.firstPurchase; });
+    const at = k => kinds.indexOf(k);
+    ok(at('spin') === 0 && at('delivery') > 0 && at('mat') > at('delivery') && at('pad') > at('mat'), 'seed ' + seed + ': spin -> (drop) -> delivery -> mat -> pad (' + kinds.join(' ') + ')');
+    W.done('guide');
+  }
+  const G = world({ seed: 90, save: mkSave({ balance: 15, coinsEarned: 15 }) });
+  G.putOn('away'); G.run(3);
+  ok(G.s.guide.on && G.s.guide.kind === 'pad' && G.s.guide.pad === C.padIndex.biggerBasket, 'the arrow points at the first pad');
+  const H = world({ seed: 91, save: mkSave({ first: 3 }) }); H.putOn('away'); H.run(60 * 10);
+  ok(H.s.guide.on, 'the arrow returns after ' + C.guide.idleReturn + ' s without progress');
+  const J = world({ seed: 92, save: mkSave({ first: 4 }) }); J.putOn('away'); J.run(60 * 20);
+  ok(!J.s.guide.on, 'the arrow never returns once a cat is hired');
+});
+
+family('finale: Golden Tree, mega Jackpot, end card, the game goes on', function () {
+  const W = world({ seed: 100, save: mkSave({ first: 24, balance: 1200, stock: [0, 1, 2] }) });
+  W.putOn('goldenTree'); W.run(W.S(C.padRules.dwell) + 2); W.putOn('away');
+  ok(W.untilEvent('finaleStart', 120), 'the Golden Tree starts the finale');
+  const jp = W.untilEvent('jackpot', 60 * 12, null, () => W.s.spin.mega);
+  ok(jp && W.s.spin.total === 12 * W.s.eff.q * C.finale.megaMult, 'the mega Jackpot drops ' + 12 * W.s.eff.q * C.finale.megaMult + ' fruit (' + W.s.spin.total + ')');
+  ok(W.untilEvent('finaleCard', 60 * 12), 'the end card is called for');
+  const spins = W.s.tally.spins, sold = W.s.tally.fruitSold;
+  W.run(60 * 60);
+  ok(W.s.tally.spins > spins + 10 && W.s.tally.fruitSold > sold && W.count('finaleCard') === 1 && W.count('finaleStart') === 1, 'the game runs on after the finale');
+  W.done('finale');
+});
+
+family('save round trip: at many moments of a game', function () {
+  const W = world({ seed: 110, keep: false }), bot = W.F.Bot.create({ seed: 110 }), v = { x: 0, y: 0 };
+  W.checkEvery = 60; let n = 0, bad = '';
+  for (let k = 0; k < 14 * 6 && !bad; k++) {
+    W.run(600 + (k * 37) % 60, () => { W.F.Bot.move(bot, W.s, v); return v; });
+    const a = W.s, sv = JSON.parse(JSON.stringify(W.F.Sim.toSave(a))), b = W.F.Sim.create({ seed: 7, save: sv }), c = W.F.Sim.check(b);
+    const paying = a.pads.filter(p => p.state === 'paying').reduce((t, p) => t + p.cost, 0);
+    n++;
+    if (c.length) bad = c[0];
+    else if (b.boughtCount !== a.boughtCount || b.balance !== a.balance + a.matValue + paying || b.step !== a.step) bad = 'purchases, balance or time differ at step ' + a.step;
+    else if (b.unlocked.join() !== a.unlocked.join() || b.stand.stock.join() !== a.stand.stock.join()) bad = 'fruit knowledge or stock differ at step ' + a.step;
+    else if (b.eff.stackCap !== a.eff.stackCap || b.cats.length !== a.cats.length) bad = 'effects or cats differ at step ' + a.step;
+    else for (let i = 0; i < 120 && !bad; i++) { W.F.Sim.step(b, W.zero); if (i % 30 === 29) { const d = W.F.Sim.check(b); if (d.length) bad = d[0]; } }
+  }
+  ok(!bad, n + ' saves load, keep everything and play on: ' + bad);
+  ok(W.s.finale.started, 'the saves cover the whole game including the finale');
+  W.done('save');
+  for (const junk of [{}, { v: 1 }, { v: 1, bought: 'x', balance: -5, stock: [99, 'a'] }, { v: 1, balance: NaN, bought: [], stock: null }]) {
+    let res = '';
+    try { const s = FTS.Sim.create({ seed: 1, save: junk }); const c = FTS.Sim.check(s); if (c.length) res = c[0]; } catch (e) { res = 'threw ' + e.message; }
+    ok(!res, 'a broken save gives a sound game: ' + JSON.stringify(junk) + ' ' + res);
+  }
+});
+
+family('stress fill: every cap full and consistent', function () {
+  const s = FTS.Sim.create({ seed: 120 }); FTS.Sim.stress(s);
+  ok(FTS.Sim.check(s).length === 0, 'check() after stress: ' + FTS.Sim.check(s)[0]);
+  ok(s.coinsAlive === C.coins.maxObjects && s.player.stack.length === s.eff.stackCap && s.stand.stock.length === s.eff.storageCap && s.cats.length === 6 && s.tree.out >= s.eff.groundCap, 'coins, stack, stand, cats and ground are full');
+  let bad = ''; const t0 = process.hrtime.bigint();
+  for (let i = 0; i < 6000 && !bad; i++) { FTS.Sim.step(s, { x: 0, y: 0 }); if (i % 100 === 0) bad = FTS.Sim.check(s)[0] || ''; }
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6 / 6;
+  console.log('      late game: ' + ms.toFixed(2) + ' ms per 1000 steps');
+  ok(!bad && ms < 200, 'the full game runs on cleanly and fast (' + ms.toFixed(1) + ' ms per 1000 steps) ' + bad);
+});
+
+family('robustness: no input, random walk, parked players', function () {
+  const full = mkSave({ first: 24, balance: 600 }), mid = mkSave({ first: 12, balance: 300 });
+  const run = (name, o, input, minutes, prep) => {
+    const W = world(Object.assign({ keep: false }, o)); W.checkEvery = 5;
+    if (prep) prep(W);
+    W.run(60 * 60 * minutes, input);
+    W.done(name);
+  };
+  run('20 min without input, new game', { seed: 130 }, null, 20);
+  run('10 min without input, late game', { seed: 131, save: full }, null, 10);
+  for (let k = 0; k < 4; k++) {
+    const rng = FTS.RNG.create(900 + k), v = { x: 0, y: 0 };
+    const walk = i => { if (i % 23 === 0) { v.x = FTS.RNG.range(rng, -1, 1); v.y = FTS.RNG.range(rng, -1, 1); } return v; };
+    run('random walk ' + k, { seed: 140 + k, save: [null, mid, full, mid][k] }, walk, k === 0 ? 20 : 7);
+  }
+  // fast zigzag over the edges of every zone
+  const L = C.layout, spots = [L.spinSpot, L.stand.deliveryPoint, L.stand.matPoint, { x: 6.4, y: 4.5 }, { x: 11.1, y: 6.9 }, { x: 2.6, y: 5 }, { x: 6, y: 11 }];
+  let ti = 0;
+  run('zigzag between zone edges', { seed: 150, save: mid }, (i, W) => {
+    const t = spots[ti % spots.length], p = W.s.player, dx = t.x - p.x, dy = t.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    if (d < 0.7 || i % 240 === 0) ti++;
+    return { x: dx / d * (i % 7 < 5 ? 1 : -1), y: dy / d * (i % 11 < 8 ? 1 : -1) };
+  }, 10);
+  for (const at of ['spot', 'delivery', 'mat', 'newFruits']) run('parked on ' + at, { seed: 160, save: at === 'newFruits' ? mkSave({ first: 2, balance: 2000 }) : mid }, null, 5, W => W.putOn(at));
+});
+
 //__FAMILIES__
 
 function finish() {
