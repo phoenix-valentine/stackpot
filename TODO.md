@@ -36,3 +36,14 @@ all tests pass, `NOTES.md` has the results. Nobody has played it through by hand
 - Design: `GDD.md`. Shared rules for the code: `docs/CONTRACT.md`. Results: `NOTES.md`. Per-part notes: `docs/notes/*.md`
 - Build: `node build.js` · Test: `sh test/all.sh` · Play: `index.html`
 - Debug: `?seed=N&bot=1&debug=1`, and `__game.frame(seconds)` in the console
+
+## Look tests (2026-12-22)
+
+Three versions of the same game, to choose the look for the next prototype:
+
+- `index.html`: flat 2D, as before
+- `index.look25d.html`: flat art, but fruit and coins are thick 3D objects with real shadows
+- `index.look3d.html`: everything as low-poly 3D models (the slot machine face, pad icons and HUD stay flat)
+
+Rebuild them with `node tools/build-look.js` (code in `src/render3d.js`, Three.js in `vendor/`).
+Not in the 3D version yet: signboard, flags, gold tree, rarity glows. Speed was not measured.

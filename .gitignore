@@ -1,4 +1,6 @@
 .build-cache/
 index.*.html
 !index.html
+!index.look3d.html
+!index.look25d.html
 .DS_Store

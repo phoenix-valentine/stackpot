@@ -496,7 +496,7 @@
       SP.drawShadow(ctx, X(cv.x), Y(cv.y), S.cust * (1 - cv.bob * 0.5), cv.alpha * (1 - cv.bob * 0.9));
     }
     // falling and bouncing fruit: the shadow waits at the ground and tightens as the fruit comes down
-    for (i = 0; i < nAir; i++) {
+    for (i = 0; !HOOKS.noAirShadows && i < nAir; i++) {
       f = state.fruits[airIdx[i]];
       var size = FSIZE[f.type], hgt = Math.max(0, airZ[i] - size / 2);
       w = size * S.fruit * Math.max(0.45, 1 - hgt * S.heightShrink);
@@ -612,7 +612,7 @@
       SP.draw(ctx, 'blossom', X(b.x + k * (TREE.canopyAnchor.y - b.y)), Y(b.y), D);
     }
     // the ripe decoration fruit of a paused tree
-    if (vm.paused || T - vm.decoT < VT.deco.out) {
+    if (!HOOKS.noTreeFruit && (vm.paused || T - vm.decoT < VT.deco.out)) {
       var nd = View.decoCount();
       for (i = 0; i < nd; i++) {
         View.decoFruit(state, i, FP);
@@ -623,7 +623,7 @@
       }
     }
     // fruit growing on the branches
-    for (i = 0; i < nGrow; i++) {
+    for (i = 0; !HOOKS.noTreeFruit && i < nGrow; i++) {
       f = state.fruits[growIdx[i]];
       if (growS[i] <= 0.02) continue;
       d0(); D.scale = growS[i];
@@ -1002,8 +1002,38 @@
   // ---------------------------------------------------------------------------
   // the module
   // ---------------------------------------------------------------------------
+  /**
+   * Look tests (render3d.js): another renderer may take over single layers of this one.
+   *   HOOKS.ground(ctx, state)   replaces layer 3 (resting fruit and coins)
+   *   HOOKS.stacks / HOOKS.air   replace layers 5 and 6
+   *   HOOKS.noTreeFruit          growing and decoration fruit are not drawn here
+   *   HOOKS.noAirShadows         no flat shadows under falling fruit
+   */
+  var HOOKS = {};
+
   var Render = {
+    hooks: HOOKS,
     init: function (canvas, ctx) { Render.canvas = canvas; Render.ctx = ctx; },
+
+    /**
+     * Paints the slot machine (reels, frame, lights, clover, lever) into another canvas, at the
+     * current world scale, with world (0, 0) at (ox, oy) of that canvas. For the 3D look test.
+     */
+    paintMachine: function (ctx, state, ox, oy) {
+      var keepX = OX, keepY = OY, sh = vm.show, i, still = View.reducedMotion;
+      ppu = View.cam.ppu; OX = ox; OY = oy; T = View.time; CLK = View.clock;
+      drawReels(ctx, state);
+      SP.draw(ctx, 'machine', X(TREE.machine.x), Y(TREE.machine.y), d0(MACHINE_V[Math.min(3, sh.reelsLevel)]));
+      var LP = TREE.lightPos;
+      for (i = 0; i < LP.length; i++) SP.draw(ctx, 'machine_light', X(LP[i].x), Y(LP[i].y), d0(View.lightOn(state, i) ? 'on' : 'off'));
+      if (sh.clover) {
+        var cs = View.propPop(vm.pop.clover);
+        if (cs > 0) { d0(); D.scale = cs; D.rot = still ? 0 : Math.sin(T * 2.1) * 0.07; SP.draw(ctx, 'clover', X(TREE.clover.x), Y(TREE.clover.y), D); }
+      }
+      d0(); D.rot = View.leverAngle(state);
+      SP.draw(ctx, 'lever', X(TREE.lever.pivot.x), Y(TREE.lever.pivot.y), D);
+      OX = keepX; OY = keepY;
+    },
 
     /**
      * The cached background must be rebuilt (CONTRACT D.9): after a resize it is baked at once and a
@@ -1037,11 +1067,11 @@
       hook(ctx, FTS.Fx && FTS.Fx.draw, state, 'ground');
       // 2 shadows   3 ground fruit and coins
       drawShadows(ctx, state);
-      drawGround(ctx, state);
+      if (HOOKS.ground) HOOKS.ground(ctx, state); else drawGround(ctx, state);
       // 4 depth-sorted bodies   5 carried stacks   6 flying fruit and coins
       drawBodies(ctx, state);
-      drawStacks(ctx, state);
-      drawAir(ctx, state);
+      if (HOOKS.stacks) HOOKS.stacks(ctx, state); else drawStacks(ctx, state);
+      if (HOOKS.air) HOOKS.air(ctx, state); else drawAir(ctx, state);
       // 7 particles and celebrations   8 pad labels, guide arrow   9 screen-space HUD   10 debug overlay
       hook(ctx, FTS.Fx && FTS.Fx.draw, state, 'air');
       hook(ctx, FTS.Hud && FTS.Hud.drawWorld, state);
