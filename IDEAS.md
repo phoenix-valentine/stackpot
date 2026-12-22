@@ -116,7 +116,7 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 | Jackpots more exciting, more for rarer fruit | 2.3 (6, 7) |
 | Fruit with weight; see it in boxes and baskets | 2.4, 2.6, 3.1 |
 | Coins thick and heavy; flow in one by one; flow out when paying | 2.7, 2.9, 3.2 |
-| No plus signs on coin pickup | 2.7, 5.4 |
+| No plus signs on coin pickup | 2.7 |
 | Coins fly straight to the player | 2.7 (TRY) |
 | Big sales feel big | 2.6 |
 | Customers show they are satisfied | 2.6 |
@@ -137,7 +137,7 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 | Rare fruit glows more clearly | 2.4 |
 | Customer variety, expanded | 2.6, A.7 |
 | Fruit stand as a shopkeeper game; juice stand; cooking; market | A.4 |
-| Bigger game: farm, new land | A.4 |
+| Bigger game: farm, new land | A.2, A.4 |
 | A story | A.2 |
 | Progression wilder | 2.9 (bigger end sizes), 2.16 (higher growth target) |
 | A bit more challenge | A.2 |
@@ -152,7 +152,7 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 | Selling feels like getting rich | 2.6, 2.7 |
 | Everything is physical and visible | 1.2, 1.3 |
 | Sounds do not overpower each other | 3.4 |
-| A house for you and your family | 2.8, 2.14, A.2 |
+| A house for you and your family | 2.8, 2.14 (the house); A.2 (the family, not in this run) |
 | Upgrade pads thick, almost 3D | 2.9 |
 | Lots of settings to play with | 4.5 |
 | Review every part of the game | Part 2 as a whole; the idea bank |
@@ -186,7 +186,7 @@ Things the new document decides that you did not decide yourself. Each can be ch
 13. The house is a little under half of all coins. A tested alternative makes it about 60%.
 14. The Lever Cat and the Cashier Cat appear together when only one place is free, so you must choose.
 15. The Lever Cat stays slower than you (as before). It calls you at most once a minute; your own pull then has a better chance.
-16. Sleepy cats: "playing" means moving. Standing still on the spin spot does not count; your farmer dozes off too.
+16. Sleepy cats: "playing" means moving. Standing still on the spin spot does not count; your farmer falls asleep too.
 17. The special customer waits at its own place until three baskets are full, then pays double. It comes only after the first kitten.
 18. Bigger end sizes, for a wilder finish: carry 36, tree size 4, stand 150, kitten backpacks 14.
 
@@ -199,3 +199,11 @@ Things the new document decides that you did not decide yourself. Each can be ch
 22. It stops and waits for you after stages 1, 2 and 3. Later stages keep going while you play.
 23. At most six builders work at the same time; more effort goes into review.
 24. The bot should finish in 15 to 20 minutes, so that a person lands near 20.
+
+**Also decided**
+25. The ending has no family: you move into the house with your kittens. (In the interview you said yes to "your family moving in". The family is saved as idea A.2, because the player's own look is not decided yet.)
+26. The growth target is 50 times more coins per minute and a yard 5 times as busy. (Two reviewers asked for 100 times; the simulation reaches about 60.)
+27. Which pad sits in which group, and every price. The Lever Cat now comes later (about minute 8), so you pull the lever yourself for the first third of the game.
+28. The first spins are staged: spin 1 is a pair, no jackpot in the first four spins, a sure jackpot by spin 8.
+29. The slow third reel plays on every spin where the first two reels match, also on the cat's spins.
+30. Three time values: the Lever Cat waits about ten seconds for you, with no clock on screen; the yard falls asleep after about a minute without moving; the special customer comes every minute or two.
