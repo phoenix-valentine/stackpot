@@ -12,6 +12,7 @@ A small model of the game's economy (not the game). It answers: when is the hous
 Every number is in `config.js` (function `v3()`), and they are the starting values written in GDD-v3.md.
 The model before it is `tools/econ-v2` (GDD-v2.md).
 
-Results of 22 December 2026 (200 games): house finished at 19:00 (16:30 to 22:24); careless bot 22:05;
-stand empty 24% of the time; income held back by growing / carrying / selling for 26% / 46% / 28% of the game;
-coins per minute grow 68 times; a bot that buys at random needs 25:33.
+Results of 22 December 2026 (200 games): house finished at 18:48 (about 16:15 to 22:00); careless bot 22:16;
+the fixed first game 18:54; stand empty 24% of the time; income held back by growing / carrying / selling for
+26% / 46% / 27% of the game; coins per minute grow 67 times; a bot that buys at random needs 22:38, and one that
+pours everything into the house first 21:06 (two hours without the rule `houseNeeds`).

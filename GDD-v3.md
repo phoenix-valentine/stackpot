@@ -24,7 +24,7 @@ The parts: **1** vision · **2** the heart · **3** feel, timing and sound · **
 
 1. Phoenix confirms the slot machine (2.3); its status line then says "Confirmed by Phoenix."
 2. Concept art is in `docs/concept/`, or Phoenix says "none for this run".
-3. Phoenix has read the list of what this version decided for him, and changed what he wants changed.
+3. Phoenix has read the list of what this version decided for him (it is in his own file, `IDEAS.md`, which the team does not get), and changed what he wants changed.
 
 (Decided on 22 December: the look is 2D. See 5.2.)
 
@@ -161,8 +161,8 @@ Words used from here on: the **spin spot** is where you stand to pull the lever.
 - **Use the whole width.** The tree, the stand, the house, the pads and the road are spread over the whole wide picture, not gathered in a square in the middle. Starting values: the picture shows 32 × 18 units, where one unit is the player's width.
 - The tree is the landmark in the middle. The house site is big and visible from the first second: wooden posts, string and a tent. It is a promise.
 - The walk from the spin spot to the stand is about 8 units and takes about 2.5 seconds at the start. The economy rests on this number. No pad is more than about 3 seconds from the spin spot or the stand.
-- The spin spot is beside the trunk, so the player and the stack never cover the reels. The tallest stack must still fit under the top edge of the picture: 36 full-size fruit would be taller than the picture itself, so fruit in a tall stack sit closer together, or the tower gets wider. The builders choose how.
-- Pads sit beside the thing they change and never in the drop area or on the path between tree and stand.
+- The spin spot is beside the trunk, so the player and the stack never cover the reels. The tallest stack must still fit under the top edge of the picture: 36 full-size fruit would be taller than the picture itself, so fruit in a tall stack sit closer together, or the tower gets wider. The builders choose how. The same goes for the stack of a kitten (the tallest can reach 72, 2.10).
+- Pads sit beside the thing they change and never in the drop area or on the path between tree and stand. Special pads (2.9) are the one exception: every group of three rises at the same place, a row of its own between the player pads and the stand pads.
 - The player and the kittens work on the yard side of the stand; customers stay on the road side. Customers walk in from beyond the edge of the picture, at every screen width.
 - Only the trunk, the stand and the house are solid. Characters pass through each other.
 
@@ -191,6 +191,10 @@ Words used from here on: the **spin spot** is where you stand to pull the lever.
 | A locked spin hits the jackpot | 30% | 40% | |
 
 **Golden fruit (TRY).** A win pays in better fruit, not only in more. Every fruit of a jackpot's shower is **golden**: the same fruit, gleaming, and worth double. You see the gold on the ground, in your stack and in the boxes; a customer who gets a golden fruit hops higher, and its coins are brighter. The shower stays as big as it was, because clearing it is fun. There is one rule for gold in the whole game: golden means double. (One kitten and one special pad also make golden fruit, 2.9 and 2.10.)
+
+- Only the fruit of the shower is golden. The fruit a tipping pot adds is plain, and the Giant Fruit keeps its own value (point 4).
+- The pot's bonus fruit is always plain, also when it copies a golden fruit.
+- The switch turns off only the jackpot's gold. Sprout and Golden Pairs still make golden fruit.
 
 Counting locked spins that hit, a jackpot comes about every 19 spins at the start and every 10 with Lucky. A pair puts its odd fruit on a random reel.
 
@@ -245,7 +249,7 @@ Phoenix liked this part most in the first prototype. Build it as described and m
 - Fruit within reach hops onto your head one at a time, nearest first, in a steady rhythm, each with a note that climbs higher as the stack fills.
 - The stack is a chain: each fruit follows the one below with a little delay, so the tower leans when you run, swings out in turns and wobbles when you stop.
 - You carry 6 at the start, then 14, then 36. A ring at your feet shows how full you are. When you are full, the rest stays on the ground.
-- Some fruit lands within reach of the spin spot; most needs a short walk. Standing still never collects everything.
+- Some fruit lands within reach of the spin spot (about one in ten); most needs a short walk. Standing still never collects everything.
 - **There is always something to pick up.** The fruit of one spin is still landing and lying around when the next spin starts, so the player has no reason to stand and wait. (The first prototype's bot stood still for 41% of the game. Phoenix never did, and nobody should have to.)
 - At the delivery zone the stack unloads by itself, from the top, in a quick rhythm, each fruit arcing into a box. What does not fit stays on your head.
 
@@ -255,9 +259,9 @@ Phoenix liked this part most in the first prototype. Build it as described and m
 - Storage is one shared stock: 15 at the start, then 50, then 150. Oldest fruit is sold first.
 - **Customers follow the stand (TRY).** In the first prototype the stand was empty most of the time and a line of customers stood waiting: the road kept saying "you are too slow", and fruit was gone the second it arrived. Now the road grows with the stand:
   - Customers come slowly at first and faster as the stand grows: one every 4 seconds per counter at the start, then every 3.4 and every 2.4 seconds (Bigger Stand, 2.9).
-  - A new customer sets off only for fruit that nobody in the queue will take. At an empty stand exactly one customer waits, happily, with a thought bubble; nobody else comes until there is fruit to show.
+  - A new customer sets off only for fruit that nobody before them will take (customers in the queue and customers still walking in both count). At an empty stand exactly one customer waits, happily, with a thought bubble: one in all, also with two counters. Nobody else comes until there is fruit to show.
   - So early in the game the road is quiet and the boxes hold fruit for a while. Late in the game the road is busy because the stand is rich. At most four customers queue per counter.
-- The customer at the counter takes up to one shopping basket of fruit (3, later 5 and 10). **You see each fruit hop into the basket** and the basket fill. Serving takes one tick per fruit (3.3): under half a second for a basket of 3, about a second and a half for a basket of 10. A customer leaves with what is there, at least one fruit; they never wait to fill up.
+- The customer at the counter takes up to one shopping basket of fruit (3, later 5 and 10). **You see each fruit hop into the basket** and the basket fill. Serving takes a short hello (about 0.4 seconds) and then one tick per fruit (3.3): under a second for a basket of 3, under two seconds for a basket of 10. A customer leaves with what is there, at least one fruit; they never wait to fill up.
 - The aim: the boxes hold fruit most of the time, and sometimes the stand is full (targets in 2.16). A full stand is the yard saying "sell more".
 - **Customers react.** A happy hop, a sparkle, a pleased little sound. Serving them should feel good.
 - They pay when they leave: the sum of their fruit.
@@ -287,11 +291,12 @@ Phoenix liked this part most in the first prototype. Build it as described and m
 - **It grows in small steps.** Each part is built in four or five steps you can see: for the Ground floor first the corner posts, then the walls plank by plank, then the door. The steps follow the coins, so even ten coins change something.
 - **Each of the first five parts gives one bed**, and each bed lets one kitten move in (2.10). No free bed, no new kitten. The house is where your helpers live.
 - **Each finished part also reveals the next group of pads** (2.9). "What comes with the next part?" is a reason to build.
+- **Try what is new first.** The house pad opens for the next part once you have bought one thing of the newest group (a pad or a kitten). Until then it shows a small picture pointing at the new pads, and takes no coins. Reason: in the model a player who poured every coin into the house and bought nothing else needed two hours. With this rule the same player finishes in about 21 minutes, and a sensible player never notices the rule.
 - **The house is alive.** It is not a progress bar with a picture:
   - Kittens live in it. Each has its own bed and its own window. They come out of the door to go to work, and go home when the yard falls asleep (2.11).
   - It answers the yard: at a jackpot the kittens at home look out of the windows; at a big sale the door bell rings.
-  - Small things move in as it grows: a lamp, a flower box, a doormat, laundry on a line. The tent gets smaller and is packed away when the Upper floor is done.
-  - In the evening light of the last minutes the windows are lit.
+  - Small things move in as it grows: a lamp, a flower box, a doormat, laundry on a line. The tent gets emptier as your things move over, and is packed away at the ending.
+  - When the Roof is on, the light in the yard turns to early evening and the windows are lit.
 - The last part finishes the house: lights in every window, smoke from the chimney, kittens on the porch, and you move out of the tent into your home. That is the ending (2.14).
 
 | Part | What appears | Gives | Starting price |
@@ -335,7 +340,7 @@ Pads are thick round buttons on the ground, with thickness like the fruit and th
 
 Everything together costs about 15,600 coins.
 
-**Buy what the yard asks for.** At any moment one of three things holds your income back, and the yard shows which (2.15): fruit piling up under the tree means carry more; a full stand means sell more; you and the kittens waiting for fruit means grow more. A pad for the thing that is stuck is felt at once. A pad for something else is seen at once but pays later. This is the everyday choice of the game, and it only exists if the three take turns: in the model each of them is the limit for at least a quarter of the game, and a player who buys at random needs a third longer than one who reads the yard.
+**Buy what the yard asks for.** At any moment one of three things holds your income back, and the yard shows which (2.15): fruit piling up under the tree means carry more; a full stand means sell more; you and the kittens waiting for fruit means grow more. A pad for the thing that is stuck is felt at once. A pad for something else is seen at once but pays later. This is the everyday choice of the game, and it only exists if the three take turns: in the model each of them is the limit for at least a quarter of the game, and a player who buys at random needs about four minutes longer than one who reads the yard.
 
 **What the core pads do**
 
@@ -348,15 +353,15 @@ Everything together costs about 15,600 coins.
 | Bushier Tree (2) | `q` 1 → 2 → 4; ground limit 40 → 80 → 150 | the tree grows a size |
 | Second Counter | a second queue | a second counter |
 
-**Special pads: three rise, you take two.** With the Ground floor, the Upper floor and the Roof, three special pads rise out of the ground side by side. All three cost the same. When you have bought two, the third sinks back into the ground with a little wave: not in this yard. (Coins you had already poured into it fly back to you.) So no game has all nine, and the next game can be played another way.
+**Special pads: three rise, you take two.** With the Ground floor, the Upper floor and the Roof, three special pads rise out of the ground side by side, always at the same place (2.2). All three cost the same. When you have bought two, the third sinks back into the ground with a little wave: not in this yard. (Coins you had already poured into it fly back to you.) So no game has all nine, and the next game can be played another way.
 
 | Special pad | Effect | What you see |
 |---|---|---|
 | Speedy Boots | you walk faster (tree to stand in 1.8 s, not 2.5) | boots, dust puffs |
 | Fruit Magnet | fruit hops onto your head from twice as far | fruit flying to you in arcs |
 | Quick Hands | fruit hops onto your head twice as fast (on half ticks), and unloads two at a time | a blur of fruit |
-| Cat Backpacks | kittens that carry take three times as much (Pounce throws two at a time; Pip's stack is twice as tall) | little backpacks |
-| Fish Snacks | kittens walk, throw and collect much faster (their times × 0.6) | a snack bowl by the house, kittens that zoom |
+| Cat Backpacks | Biscuit, Pepper and Mochi carry three times as much; Pounce throws two at a time; Pip's stack is twice as tall as yours | little backpacks |
+| Fish Snacks | kittens walk much faster (their walking times × 0.6), Pounce throws on every beat, Penny collects every 2 seconds. Picking up and unloading stay on ticks | a snack bowl by the house, kittens that zoom |
 | Signboard | customers come faster (the time between two × 0.6) | a sign, little flags, a busier road |
 | Golden Pairs | the matching fruit of every pair is golden | gold on two reels |
 | Jackpot Bell | jackpots come more often (4 points more: 3% → 7%) | a bell on the tree that rings them in |
@@ -366,7 +371,7 @@ Everything together costs about 15,600 coins.
 - With the switch off, all three pads of a group can be bought.
 - More special pads can join the nine later (1.5).
 
-**No pad is a dead end.** Nothing is lost, and a poor order only means slower progress. No pick is wrong either: in the model every special pad is worth within about a minute of the others over a whole game. (Golden Pairs came out strongest and Fruit Magnet weakest. Look at those two first.)
+**No pad is a dead end.** Nothing is lost, and a poor order only means slower progress (the one real trap is closed in 2.8). No pick is wrong either: in the model every special pad is worth within about a minute of the others over a whole game. (Golden Pairs came out strongest and Fruit Magnet weakest. Look at those two first.)
 
 ## 2.10 The kittens
 
@@ -374,7 +379,7 @@ Kittens are the helpers and the charm of the game, and choosing them is its bigg
 
 **Two apply, one moves in.** When a part of the house gives a bed, two kittens come down the road with little bundles and sit down beside the building site, each on its own small pad. Their signs say who they are and what they do. Both pads cost the same and share their coins: pay into either one and both fill. The kitten whose pad you are standing on when the price is paid moves in. The other waves and walks on down the road; you may meet it again in another yard.
 
-- Every one of the ten applies exactly once in a game, in pairs drawn by chance. Only the first pair is always two kittens that carry, because hands are what you need first.
+- Every one of the ten applies exactly once in a game, in pairs drawn by chance. Five of them move fruit (Biscuit, Pepper, Mochi, Pip, Pounce); the first pair is always two of these five, because hands are what you need first.
 - The very first game uses a fixed, friendly order: Biscuit or Pepper · Gizmo or Pounce · Penny or Honey · Lucky or Mochi · Sprout or Pip. Every later game shuffles.
 - Starting prices of the five beds: 45, 100, 195, 370, 725.
 - A kitten arrives with a little entrance: it runs to the house, looks into its bed, then goes to work.
@@ -382,40 +387,40 @@ Kittens are the helpers and the charm of the game, and choosing them is its bigg
 | Kitten | Looks | Talent |
 |---|---|---|
 | **Biscuit** | big, ginger | Carries 8 fruit, but walks slowly (tree to stand in about 4.4 s) |
-| **Pepper** | small, black | Carries only 3, but runs as fast as you (2.4 s) |
+| **Pepper** | small, black | Carries only 3, but runs a little faster than you do at the start (2.4 s) |
 | **Mochi** | round, white | Carries 5 (3.5 s) and always takes the most valuable fruit first |
-| **Pip** | black and white | Follows you. Picks up and unloads beside you, so both go twice as fast, and carries a second stack as tall as yours |
-| **Pounce** | Siamese | Sits under the tree and throws fruit straight into the boxes in high arcs, one a second |
+| **Pip** | black and white | Follows you. Fruit within your reach hops onto your head and onto Pip's in turn, yours first, so picking up goes twice as fast. Pip carries a second stack as tall as yours and unloads beside you while you unload |
+| **Pounce** | Siamese | Sits under the tree and throws fruit straight into the boxes in high arcs, one every two beats (about one a second). It takes any fruit lying in the drop area, nearest first; at a full stand it waits, juggling one fruit |
 | **Gizmo** | grey | The Lever Cat: sits on a stool and pulls the lever whenever the tree is ready |
 | **Penny** | three-colored | The Cashier Cat: every 3 seconds throws the tray's coins to you in one short stream, wherever you are |
 | **Lucky** | white, red collar, one paw raised | Sits on top of the machine: more pairs, more jackpots, more vines (table in 2.3) |
-| **Honey** | cream | Sits on the counter: every customer leaves a tip, a quarter on top |
-| **Sprout** | tabby, a leaf on its head | Tends the tree: the best fruit of every spin grows golden |
+| **Honey** | cream | Sits on the counter: every customer leaves a tip, a quarter on top (rounded to whole coins, at least one) |
+| **Sprout** | tabby, a leaf on its head | Tends the tree: the best fruit of every spin grows golden (× q; not on a jackpot, which is golden already) |
 
 Names and coats are suggestions; Phoenix may change them. Each kitten must be told apart at a glance, by its outline and not only by its color.
 
-- **Kittens that carry** (Biscuit, Pepper, Mochi) find fruit nobody else is fetching, stack it on their heads, carry it to the stand, unload, repeat. Two never chase the same fruit. With nothing to do they nap near the tree; at a full stand they wait with their stack.
+- **Biscuit, Pepper and Mochi** find fruit nobody else is fetching, stack it on their heads, carry it to the stand, unload, repeat. Two never chase the same fruit. With nothing to do they nap near the tree; at a full stand they wait with their stack.
 - **Gizmo pulls at the same speed as you.** (In the earlier version of this document the Lever Cat's pull was slower, to keep your own pull worth more. But that made standing on the spin spot the best way to play. Nobody should park at the lever.)
-- **Gizmo calls you (TRY).** When vines lock a pair on one of its spins, the cat may save that spin for you: it hops up and waves, a big bubble shows the locked reels, and the spin spot gets the same bouncing arrow and ring you learned in the first minute. One call sound; it does not repeat. Step on the spot and the pull is yours, and your own pull on a called pair hits more often (start: 45%, and 55% with Lucky). The very first time, the cat waits until you come. After that it waits about ten seconds, with no clock on screen, then pulls itself. It calls at most about once a minute and pulls all other locked spins at once. If you already stand on the spot, there is no call.
+- **Gizmo calls you (TRY).** When vines lock a pair on one of its spins, the cat may save that spin for you: it hops up and waves, a big bubble shows the locked reels, and the spin spot gets the same bouncing arrow and ring you learned in the first minute. One call sound; it does not repeat. Step on the spot and the pull is yours, and your own pull on a called pair hits more often (start: 45%, and 55% with Lucky). The very first time, the cat waits until you come. After that it waits about ten seconds, with no clock on screen, then pulls itself. It calls at most about once a minute and pulls all other locked spins at once. If you already stand on the spot, there is no call. A missed call costs nothing: the spin still happens, with the usual odds. It is the one place in the game where being quick earns a bonus. (The better odds and the once-a-minute limit were not in the model; the bot must check them.)
 - When Gizmo's spin hits a jackpot and no giant is waiting, the Giant Fruit flies in an arc and lands near the player.
 - **With Penny** you stop walking to the tray; you never stop seeing your gold.
 - **No kitten is the right answer.** In the model each of the ten is worth within about half a minute of the others over a whole game, and a game without the Lever Cat is about half a minute longer, not broken: you pull the lever yourself to the end, and it plays differently.
 
-The player stays useful to the end: paying pads, building the house, choosing kittens, carrying the biggest stack and every Giant Fruit. Aim the tuning so that the kittens alone can never quite keep up, so there is always fruit waiting for you. In the model the player still carries about half of all fruit.
+The player stays useful to the end: paying pads, building the house, choosing kittens, carrying a big stack and every Giant Fruit. Aim the tuning so that the kittens alone can never quite keep up, so there is always fruit waiting for you. In the model the player still carries about half of all fruit.
 
 ## 2.11 Sleepy cats
 
-**The kittens only work while you play.** In the first prototype, a player who walked away for five minutes came back to enough coins to finish the game. Now:
+**The kittens only work while you play.** In the first prototype, a player who walked away for five minutes came back to enough coins for half the game. Now:
 
 - "Playing" means moving: a movement key or the stick. The mouse does not count, and standing still does not count, also on the spin spot or on a pad.
-- After about a minute without it, the yard goes to sleep step by step. First everybody yawns for a few seconds, so one small step keeps them awake. Then the lever stops: the Lever Cat falls asleep, and if you are the one standing on the spin spot, your farmer sits down and falls asleep too. The kittens that carry bring the last fruit to the stand. Customers buy until the stand is empty and the Cashier Cat collects the last coins. Then the kittens walk home and everybody curls up and sleeps.
+- After about a minute without it, the yard goes to sleep step by step. First everybody yawns for a few seconds, so one small step keeps them awake. Then the lever stops: the Lever Cat falls asleep, and if you are the one standing on the spin spot, your farmer sits down and falls asleep too. Biscuit, Pepper and Mochi bring the fruit already on their heads to the stand, Pounce and Pip stop, and Lucky, Honey and Sprout doze where they sit. Customers buy until the stand is empty and the Cashier Cat collects the last coins. Then the kittens walk home and everybody curls up and sleeps. From then on nothing is earned.
 - The moment you move, everybody stretches, wakes up and goes back to work.
 - It is cozy, not a punishment: the picture of a sleeping yard should be lovely. TRY: it has a switch.
 - Phoenix's rule: the yard really stops. A player who goes to lunch comes back to the yard exactly as it fell asleep. There are no earnings while the game is closed either.
 
 ## 2.12 One surprise: the special customer
 
-To test what surprises do to the game, the heart has exactly one. Every minute or two, at a random moment, a special customer arrives: clearly different from everyone else (a glow, a little jingle, a handcart). They do not queue; they park at their own place beside the counter and stay until three shopping baskets are full, then pay double in one big burst and leave. There is no timer. It is a small job without a clock: "quick, bring fruit". One at a time, never before the first kitten is hired, none while the yard sleeps. TRY: it has a switch.
+To test what surprises do to the game, the heart has exactly one. Every minute or two, at a random moment, a special customer arrives: clearly different from everyone else (a glow, a little jingle, a handcart). They do not queue; they park at their own place beside the counter and stay until three shopping baskets are full, then pay double in one big burst and leave. There is no timer. It is a small job without a clock: "quick, bring fruit". One at a time, never in the first two minutes, never before the first kitten is hired, none while the yard sleeps. TRY: it has a switch.
 
 ## 2.13 The first minute
 
@@ -427,11 +432,11 @@ To test what surprises do to the game, the heart has exactly one. Every minute o
 
 ## 2.14 The ending
 
-Finishing the house is the goal. When the last part is paid, a celebration of about ten seconds plays while the game keeps running: the house lights up, the kittens run to the porch, customers cheer, and the tree throws one enormous jackpot of the rarest fruit you have unlocked, so everybody sees the biggest celebration once. (Its fruit is real and may pass the ground limit. The coins that fountain from the stand are only a picture.) Then a small card shows the time played and your best time, fruit sold, coins earned and the five kittens who live here, with two choices: keep playing, or **a new yard**. The card pauses the game, opens with "keep playing" highlighted, and "a new yard" asks once more.
+Finishing the house is the goal. When the last part is paid, a celebration of about ten seconds plays while the game keeps running: the house lights up, the kittens run to the porch, customers cheer, and the tree throws one enormous jackpot of the rarest fruit you have unlocked, so everybody sees the biggest celebration once: a normal jackpot of three times the size (54 × q golden fruit), with no Giant Fruit; the pot tips as usual. (Its fruit is real and may pass the ground limit. The coins that fountain from the stand are only a picture.) Then a small card shows the time played and your best time, fruit sold, coins earned and the kittens who live here, with two choices: keep playing, or **a new yard**. The card pauses the game, opens with "keep playing" highlighted, and "a new yard" asks once more.
 
 **A new yard** starts the game again with another draw: other pairs of kittens apply, and the special pads come in other groups. So the second game is not the first one again.
 
-If you keep playing, the yard keeps running with nothing left to buy. In the full game this is the moment you move on down the road (1.5).
+If you keep playing, the yard keeps running. In the full game this is the moment you move on down the road (1.5).
 
 ## 2.15 Cozy rules
 
@@ -466,13 +471,13 @@ Targets for a bot that plays sensibly. A person is slower, so the bot should fin
 | Measure, over a whole game | Target | |
 |---|---|---|
 | The stand is empty | at most a quarter of the time (first prototype: 40%) | firm |
-| Customers waiting at an empty stand | never more than one per counter | firm |
+| Customers waiting at an empty stand | never more than one | firm |
 | Growing, carrying and selling each hold income back | for at least 15% of the game each | firm |
 | Every pad and every kitten | changes something the bot can measure at the moment it is bought (5.5) | firm |
 | Two sensible ways to play (other kittens, other special pads, another order) | give different games, no more than about three minutes apart | |
 | The bot stands still (not walking, not paying) | under a fifth of the time (first prototype: 41%) | |
 
-The starting prices in 2.8, 2.9 and 2.10 were tested in a simple model of this economy (prices, sizes, odds and times; not the first-minute spin rules, and not how busy the yard is). Its bot finished the house at about 19:00, and single lucky or unlucky games landed two to three minutes either side. That spread is what makes it a slot machine; do not treat it as a bug. In the same model the stand was empty 24% of the time (62% with the numbers of the earlier version), growing, carrying and selling held income back for 26%, 46% and 28% of the game, and the fixed first game ended at about 18:50.
+The starting prices in 2.8, 2.9 and 2.10 were tested in a simple model of this economy (prices, sizes, odds and times; not the first-minute spin rules, and not how busy the yard is). Its bot finished the house at about 19:00, and single lucky or unlucky games landed two to three minutes either side. That spread is what makes it a slot machine; do not treat it as a bug. The model is rough in small things: its coin streams, its unloading and its payments run at slightly other speeds than Part 3 says. Build what this document says and let the bot tune the prices again. In the same model the stand was empty 24% of the time (62% with the numbers of the earlier version), growing, carrying and selling held income back for 26%, 46% and 28% of the game, and the fixed first game ended at about 18:50.
 
 Early things come fast. Income and prices grow together. From the first minute to the last, coins per minute should grow at least fifty times and the yard should be at least five times as busy (the first prototype reached forty and just under four; the model of this version reaches almost seventy). If the bot cannot reach this, report it; do not lower the target quietly. The last third must look like a different game from the first minute: a tower of 36, a tree grown twice, two full queues, five kittens, sacks of gold. Late in the game the tree should rarely stand paused: if it does, the yard needs more carrying, not less fruit.
 
@@ -623,7 +628,7 @@ Changed settings are remembered and can be copied as text, so he can tell the te
 
 ## 4.6 Saving
 
-The game saves by itself and continues where you stopped. A save is the whole state of the game exactly as it is between two steps, with the place of the random generator, so a loaded game goes on exactly as it would have. Starting again wipes the save but keeps the test-menu settings. A broken or older save quietly starts a new game. A bot run never touches the real save. Saving is the last thing built; if it costs much, leave it out of this run and say so.
+The game saves by itself and continues where you stopped. A save is the whole state of the game exactly as it is between two steps, with the place of the random generator, so a loaded game goes on exactly as it would have. Starting again wipes the save but keeps the test-menu settings. A broken or older save quietly starts a new game. A bot run never touches the real save. Saving is built late (stage 6); if it costs much, leave it out of this run and say so. Two small facts are kept apart from the save and are always remembered, also after "start again" and also if saving is left out: whether a house has ever been finished, and the best time. Until a house has been finished once, every new game uses the fixed first-game order of kittens and special pads; after that, "a new yard" and "start again" both shuffle.
 
 ## 4.7 The road to Steam
 
@@ -702,7 +707,7 @@ Facts, not designs. The new team has not seen the first prototype and should not
 Nobody can feel a 20-minute economy by thinking. A bot plays it.
 
 - The bot moves like a player, with the same input. It does the first of these that applies: answer a Lever Cat call; fetch a Giant Fruit; if balance plus tray cover the rest of the cheapest open pad, bed or house part, collect, walk there and stand until it is bought; deliver when the stack is full or no fruit is left on the ground; pull the lever when the tree is ready and no Lever Cat is hired; pick up the nearest fruit. Of two kittens it takes one by chance, and of three special pads two by chance, so that many games cover every draw.
-- Other bots look for traps. The careless bot plays the same, but lets go of the controls for 30 seconds in every 90 and never answers a call. One pours its coins into the nearest pad, not the cheapest. One buys a random open thing. One always takes kittens that carry, one never does. One pours everything into the house first. None of these has a time target; each has to finish the house with nothing stuck. If one of them needs more than twice the normal time, say so: that is a trap for real players. (In the model the house-first bot is such a trap: with no upgrades it took about two hours. A possible cure: the house pad for the next part opens only after two pads of the newest group are bought.)
+- Other bots look for traps. The careless bot plays the same, but lets go of the controls for 30 seconds in every 90 and never answers a call. One pours its coins into the nearest pad, not the cheapest. One buys a random open thing. One takes a kitten that moves fruit whenever one applies; one takes the other kind whenever it can. One pours everything into the house first. None of these has a time target; each has to finish the house with nothing stuck. If one of them needs more than twice the normal time, say so: that is a trap for real players. (In the model the house-first bot was such a trap, at about two hours, until the rule "try what is new first" of 2.8 closed it.)
 - Measures: coins per minute = coins from sales in that minute. Busy = the most things in motion at once in that minute (fruit in the air or on a head, the player, kittens, customers; no particles). Longest wait = the longest time between two finished purchases. Stand empty = the share of time with no fruit in the boxes. **What holds income back**, sampled every step: selling, if the stand is more than 60% full; else growing, if fewer than 4 × q fruit lie on the ground; else carrying. All measures are the median over many seeds.
 - **The test for every pad and every kitten.** Freeze the yard as it is when the bot would buy the thing, and play six minutes with it and six without. Report the change in coins per minute, and for things that change the hands and not the income (a bigger basket while the stand is the limit), the change in what they touch: trips per minute, fruit per trip, time spent waiting. A thing that changes nothing measurable is moved to where it is needed, made stronger, or cut. In the model two pads failed on income alone at the moment they appear: Bigger Basket 1 and Oiled Reels 1. Look at them first.
 - **The test for every choice.** Over many games with random draws, compare the games that had a kitten or a special pad with the games that did not. No pick should be worth more than about a minute over the others.
@@ -723,11 +728,11 @@ Effort is not limited: review everything with fresh eyes and take a second round
 | Stage | What exists at the end | Phoenix tests |
 |---|---|---|
 | 1 Ground | the shared agreement, the config, the rules skeleton with its test and the beat clock, a bot that can walk, the window, movement, the menu, the frame of the test menu, a plain yard in the chosen look with every landmark in its place, one style sample (a fruit, a coin, the player, a kitten) | does it open by double-click? does it look like a computer game? is walking crisp? are the sizes right? |
-| 2 The manual loop | spin (plain), fruit, stacking, carrying, the stand, customers, coins flowing, one pad to pay, the beat and the first sounds; the bot plays the loop and the walk is measured | are stacking, unloading, collecting and paying a pleasure by themselves, for three minutes? |
+| 2 The manual loop | spin (plain), fruit, stacking, carrying, the stand, customers, coins flowing, one pad to pay, the beat and the first sounds in two or three sound characters, the sound board; the bot plays the loop and the walk is measured | are stacking, unloading, collecting and paying a pleasure by themselves, for three minutes? |
 | 3 The slot machine | the wide spread, golden fruit, the dramatic reel, sticky reels, the Giant Fruit, the pot, the tree's voice, jackpots as events | do I want one more spin? with each switch on and off |
-| 4 House and pads | the house in parts and small steps, pad groups, the core pads, the special pads (three rise, two are taken), customers following the stand, pad signs, a first rough pacing run | do I want the next part? does the stand hold fruit? |
+| 4 House and pads | the house in parts and small steps, pad groups, the core pads, the special pads (three rise, two are taken; Cat Backpacks and Fish Snacks get their effect in stage 5), customers following the stand, pad signs, a first rough pacing run | do I want the next part? does the stand hold fruit? |
 | 5 Kittens | beds, the ten kittens, two applying for each bed, the Lever Cat's call, sleepy cats, the house coming alive, the special customer, a second pacing run | is choosing a kitten a real choice? does automation change how I play? |
-| 6 Whole game | the ending, a new yard with another draw, saving, pacing tuned by the bot, the tests for every pad and every choice, the test menu finished, the background tune | a full 20-minute playthrough, then a second one that feels different |
+| 6 Whole game | the ending, a new yard with another draw, saving, pacing tuned by the bot, the tests for every pad and every choice, the test menu finished, the chord changes and the background tune | a full 20-minute playthrough, then a second one that feels different |
 | 7 Experiments | the two experiments of 2.17, behind switches that are off | each one on and off |
 | 8 Proof | all the checks of 5.8; fresh reviewers try hard to break the rules, the feel and the screen; fixes; notes | the hand-back |
 
@@ -767,7 +772,7 @@ Report measured numbers, and say plainly what failed. The checks that can alread
 8. **Speed** with every limit full: no dropped pictures at the monitor's rate, and the same game speed at 60 and at 120 Hz or more, measured in a visible window.
 9. **Rough handling**: resize, hide and show, lose focus with a key held, restart during a jackpot, mute; save and load at many moments, also in the middle of paying, with vines locked, with a giant waiting, with a cat calling, with two kittens applying and with a special pad half paid.
 10. **Sound, measured**, with tools built in stage 2: every landing event is on its grid; a few seconds of real game events are rendered without speakers and every sound starts on its tick; every pitched sound is in the scale; loudness follows the four steps; the busiest ten seconds do not distort and the last minute is not much louder than the first; and a picture of ten seconds of early, middle and late game, with time from left to right, tick lines, and one row per kind of sound. That picture lets people who cannot hear see whether it is a rhythm or a mess.
-11. **Sleepy cats**: after a minute without movement the yard goes to sleep and income stops; one step wakes it.
+11. **Sleepy cats**: after a minute without movement the yard goes to sleep, and income stops once the stand is empty; one step wakes it.
 12. **Controls**: keyboard and controller both work, in the yard, the menu and the end card; every pad can be read with the mouse and without it.
 13. **Two games**: two full bot games with different draws, side by side: which kittens lived there, which special pads were taken, the two finish times, and pictures of both yards at minute 15. They must look like two different yards.
 

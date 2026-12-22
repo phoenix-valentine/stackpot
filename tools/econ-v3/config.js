@@ -80,6 +80,7 @@ function v3() {
     hands: 0.5,                                // Quick Hands: pick-up and unload times x this
     bellMore: 0.04, carts: 1.5,     // Golden Pairs: a pair's matching fruit is golden. Jackpot Bell: this much more jackpot chance
 
+    houseNeeds: 1,                     // the next house part opens after this many things of the newest group are bought (2.8)
     // ---- the house and every purchase. at: where the player stands to pay. group: house parts needed.
     house: [55, 135, 350, 560, 1000, 1750, 3000],
     items: [

@@ -284,7 +284,10 @@ function openItems(S) {
     if (it.up === 'bed' && (rooms <= 0 || it.level > S.hired.length + 1)) continue;
     out.push(it);
   }
-  if (S.houseItem && !S.houseItem.done) out.push(S.houseItem);
+  // optional rule (cfg.houseNeeds): the next house part opens only when this many pads of the newest group are bought
+  let ok = true;
+  if (S.cfg.houseNeeds) { const g = S.items.filter(it => it.group === S.housePart && !S.bot.never[it.id]); ok = g.filter(it => it.done).length >= Math.min(S.cfg.houseNeeds, g.length); }
+  if (ok && S.houseItem && !S.houseItem.done) out.push(S.houseItem);
   return out;
 }
 

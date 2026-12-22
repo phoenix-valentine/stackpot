@@ -69,7 +69,6 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 - **More reasons to build**: house parts with their own small perks; decorating the house; a garden.
 - **A story at the start.** How did this family get a slot machine tree? One idea: a poor farming family, a strange seed. Open question: how much story does a wordless, cozy game want?
 - **A little challenge.** The game may be too easy. Optional goals, trade-offs, orders with rewards, without breaking the cozy rules.
-- **House-first players.** In the model, a player who pours every coin into the house and buys no pad needs about two hours. A possible cure: the house pad for the next part opens only after two pads of the newest group are bought.
 
 ## A.3 Surprises and events
 
@@ -238,6 +237,7 @@ Things the document decides that you did not decide yourself. Each can be change
 12. Customers follow the stand: they come slowly at the start, and nobody sets off for a stand with no fruit to show. One waits at an empty stand. It has a switch.
 13. Fruit is worth 1, 3, 6, 12, 25 (before: 1, 3, 8, 20, 50), so New Fruits is no longer the whole game.
 14. The house grows in small steps, kittens live in it, and it reacts to the yard. Its first five parts give the beds.
+14b. The house pad opens for the next part only after you bought one thing of the newest group. Without this rule, a player who pours everything into the house needs two hours (in the model); with it, 21 minutes.
 15. A simple background tune made in code, with a switch.
 16. Two experiments, built last and switched off: big fruit on a pair, and "catch it".
 17. The run has eight stages, one more than before (the experiments).
@@ -252,8 +252,8 @@ Things the document decides that you did not decide yourself. Each can be change
 **Weak spots the model found, not yet fixed**
 23. Bigger Basket 1 and Oiled Reels 1 do not raise income at the moment you buy them. You see and feel them, but the coins come later.
 24. Golden Pairs is the strongest special pad and Fruit Magnet the weakest.
-25. A player who pours everything into the house and buys no pad needs about two hours (A.2).
-26. The stand is still empty about a quarter of the time (before: well over half).
+25. The stand is still empty about a quarter of the time (before: well over half).
+26. The Lever Cat's call (better odds when you answer, at most once a minute) was not in the model.
 
 ## From version 2, still true
 
