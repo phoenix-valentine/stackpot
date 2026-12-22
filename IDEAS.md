@@ -79,7 +79,7 @@ If sleepy cats do not feel right: a limit on how many coins the tray holds; kitt
 ## A.7 The look
 
 - **The art style.** A screenshot must be recognized at once as Stackpot. Candidates to explore with concept art: chunky pixel art; pixel art with a 3D feel; soft low-poly 3D; hand-painted storybook; clay or toy-like.
-- **Flat, 2.5D or 3D**: decided by the look tests (5.2).
+- **Flat, 2.5D or 3D**: decided on 22 December 2026 after three look tests: 2D. The 2.5D and 3D test versions are kept (`index.look25d.html`, `index.look3d.html`) in case the question comes back.
 - **Hand-made feel.** It must look as if a person with taste made it.
 - **Characters redone**: the player, the customers, the kittens, with better animation; characters seen from eight directions instead of two.
 - **More customer variety**, keeping the mix of ages, genders and skin colors.

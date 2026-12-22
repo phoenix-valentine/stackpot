@@ -23,8 +23,9 @@ The parts: **1** vision · **2** the heart · **3** feel, timing and sound · **
 **Before the run starts** (this list must be empty on the day):
 
 1. Phoenix confirms the slot machine (2.3); its status line then says "Confirmed by Phoenix."
-2. The look is chosen and written into 5.2. If it is 3D, the Three.js file is already in the project folder (the team cannot download it).
-3. Concept art is in `docs/concept/`, or Phoenix says "none for this run".
+2. Concept art is in `docs/concept/`, or Phoenix says "none for this run".
+
+(Decided on 22 December: the look is 2D. See 5.2.)
 
 ---
 
@@ -513,10 +514,13 @@ Not part of this run, but nothing built now should block it. A browser game goes
 
 The heart of Part 2, with the feel of Part 3, as a computer game as in Part 4: playable from the first apple to the finished house, tuned to about 20 minutes for a person, tested, and handed back with notes. Then stop. Do not keep adding.
 
-## 5.2 The look (to be filled in before the run)
+## 5.2 The look
 
-- **Decided: [2D / 2.5D / 3D].** [Five lines on how the winning look test did it: the camera angle, how thickness is drawn, shadows, outlines, light.]
-- Whatever wins, the game stays in the browser. 2D and 2.5D draw on a canvas. 3D uses the Three.js library, kept as one file in the project.
+- **Decided: 2D.** Phoenix compared three versions of the first prototype (flat 2D, 2D with thick 3D fruit and coins, and full low-poly 3D) and chose 2D.
+- The yard is seen from above at an angle. The ground is seen from above; things that stand (the tree, the stand, the house, characters) face the viewer and are sorted by depth, so nearer things cover farther ones. Height is drawn as a shift upward on the screen.
+- Everything is drawn on one canvas, in code. No 3D library.
+- **Thickness is drawn, not modeled.** A coin shows its edge. Fruit is shaded round, with a highlight. Pads look like raised buttons. Everything that moves has a soft shadow on the ground, and a thing in the air has its shadow below it.
+- Flat, warm colors, a darker outline around things you can use, and one light direction for the whole yard.
 - **Concept art** is in `docs/concept/`: at most six pictures, each with one line from Phoenix saying what to take from it. It shows mood, colors and shapes. (If Phoenix said "none for this run", the style sheet is made from the lines above alone.) It never adds anything to the game: where a picture and this document disagree about what exists, this document wins. A rough likeness is enough; the real art comes after the run.
 - **One person reads the pictures.** In stage 1 that person turns them into a short style sheet (the colors as numbers, outline, light, proportions) and one style file in code that every drawing uses. Everybody else follows the style sheet. So many hands draw one look, and a later change of style is a change in one place.
 - All art is made in code, in one cohesive style. Do not spend the run on art beyond what the heart needs to feel right: clear shapes, weight, readable fruit, adorable kittens.
@@ -533,7 +537,7 @@ These are exact, because many hands build at once and because the game must be t
 - **Every number lives in one config.** Numbers only one piece uses (particle counts, sound recipes) live in that piece's own file.
 - **Nothing is lost or doubled.** Every fruit is on the tree, on the ground, on a head, in the pot, in the stand, in a customer's basket or sold. Every coin is on the tray, in the balance, in a pad, in the house or spent. Something in flight counts in the place it left until it lands. The Giant Fruit is one object with a coin value. A check for this can run after every step.
 - **Same seed and same input, same game.** Picture and sound use their own random source.
-- **Opening the game.** Double-click `index.html` in the game folder and the game starts: no server, no internet, no install. While it runs it never uses the network. The code is JavaScript; the rules also run in Node for the tests, with no downloaded packages. Known trap: browsers refuse code modules from a double-clicked file, so a small build step joins the code into one page that needs no other file (Three.js included, if 3D wins). `builds/stage-N.html` in 5.6 is a copy of that page. The double-click start is checked at the end of stage 1.
+- **Opening the game.** Double-click `index.html` in the game folder and the game starts: no server, no internet, no install. While it runs it never uses the network. The code is JavaScript; the rules also run in Node for the tests, with no downloaded packages. Known trap: browsers refuse code modules from a double-clicked file, so a small build step joins the code into one page that needs no other file. `builds/stage-N.html` in 5.6 is a copy of that page. The double-click start is checked at the end of stage 1.
 - **Speed.** No dropped pictures in the busiest moment. The limits are part of the design: fruit on the ground (the ground limit of 2.3, with room on top for one full harvest and one pot), coin objects, particles and customers all have a limit, and late-game richness comes from full limits and faster flow, not from endless objects.
 - **The game shows its own errors**: anything that goes wrong appears on screen, never silently.
 - When the window is hidden the game pauses. There are no offline earnings.
