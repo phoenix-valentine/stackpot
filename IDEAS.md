@@ -1,8 +1,25 @@
 # Stackpot! — Ideas and wishes
 
-This file belongs to `GDD-v2.md`. It holds everything that is **not** built in the heart run, and the list that shows where each of Phoenix's wishes went. It stays with Phoenix; the build team does not get it, so that nobody builds from it by mistake.
+This file belongs to `GDD-v3.md`. It holds Phoenix's to-do list, everything that is **not** built in the heart run, and the list that shows where each of his wishes went. It stays with Phoenix; the build team does not get it, so that nobody builds from it by mistake.
 
-Sources, all word for word in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md`), the design interview (`interview-2026-12-22.md`), and the ideas from ChatGPT (`chatgpt-ideas-2026-12-22.md`). The first design document is `GDD.md` with `GDD-full-game-notes.md`.
+Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md`), the design interview (`interview-2026-12-22.md`), the ideas from ChatGPT (`chatgpt-ideas-2026-12-22.md`), the harsh review (`critique-2026-12-22.md`) and Phoenix's answers to it (`critique-answers-2026-12-22.md`). Older design documents: `GDD.md`, `GDD-full-game-notes.md`, `GDD-v2.md`.
+
+---
+
+# Phoenix's to-do list
+
+In order. Cross a line out when it is done.
+
+1. **Read the short version** (`GDD-v3-short.md`, five minutes). Then three parts of `GDD-v3.md` that are new: 1.5 (the full game), 2.9 (pads) and 2.10 (the ten kittens).
+2. **Go through Part C of this file**, "What Claude decided for you". The lines with a star are the big ones. Say yes, no or change.
+3. **Confirm the slot machine** (2.3), or change it.
+4. **Concept art**: at most six pictures in `docs/concept/`, each with one line saying what to take from it. Or say "none for this run".
+5. **The ten kittens**: keep their names and coats, or change them.
+6. **Say "go"** for the big run. It builds in a new empty folder outside iCloud.
+7. **During the run**: play after stages 1, 2 and 3. Each stage comes with one question to answer.
+8. **After the run**: put the ElevenLabs key in a small file on your Mac (never in the chat), and pick sounds by ear.
+9. **After playing the heart**: decide the plan for the full game (1.5). What does a golden seed buy? What is new in each season?
+10. **A brainstorm for later**: something more for the hands to do (A.11 below).
 
 ---
 
@@ -12,6 +29,7 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 
 ## A.1 The slot machine, more ideas
 
+- Now in the document: **golden fruit** (2.3). As experiments with a switch (2.17): **big fruit** on a pair, and **catch it** (fruit caught before it lands turns golden).
 - **Cascading reels (heart).** Matching symbols pay and vanish, new ones drop in, another match pays again. Chains of wins. Risk: slows spins and turns into noise late in the game.
 - **Echo branch.** A pair leaves two fruits waiting on a branch; any later reel with that fruit completes it for a bonus.
 - **Fruit sandwich.** When the outer reels match, they squeeze the middle fruit and it multiplies.
@@ -36,8 +54,14 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 
 ## A.2 The goal and what comes after
 
-- **After the house.** The game is over when the house is done, and then it plays itself. Open question: an ending and done; an endless mode; or a restart with a bonus (prestige)? Rule from the first document: no restart that only takes things away, and no slowing down just to make the game longer.
-- **Replay value.** Phoenix wants a game people start again and again, not one they finish once. What makes a second run different and better? Runs of 20 to 60 minutes, at least three hours of content in total. To find out: how long is one run in successful incremental games? A cheap first step: the end card keeps your best time.
+- **After the house.** There is now a plan: section 1.5 of `GDD-v3.md` (many yards, a street of houses, golden seeds, seasons, a new draw of kittens and special pads every time). Nothing of it is decided. Open questions:
+  - What exactly does a golden seed buy? (A head start, a new special pad for the pool, a new event, a new kitten in the bank, a bigger tree from the start.)
+  - What is the one new thing in each season? Is four seasons the right frame, or new places (a beach, a mountain, a town)?
+  - How long is a later yard: 20 minutes or 40? Does the house get bigger, or do the numbers?
+  - How does a yard stay interesting for the twentieth time? (Twists drawn by chance; goals; records; the album.)
+  - An endless yard for people who do not want to move on?
+  - Rule from the first document: no restart that only takes things away, and no slowing down just to make the game longer.
+- **Replay value, cheap first steps** already in the heart: another draw of kittens and special pads in every new game; the end card keeps your best time.
 - **Other goals**: a bigger house, a whole farm, a town; saving up for something; filling a collection.
 - **The house as upgrades** and not a building site: tent, bigger tent, wooden shack, stone house, modern house.
 - **A family** that moves into the finished house with you.
@@ -45,6 +69,7 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 - **More reasons to build**: house parts with their own small perks; decorating the house; a garden.
 - **A story at the start.** How did this family get a slot machine tree? One idea: a poor farming family, a strange seed. Open question: how much story does a wordless, cozy game want?
 - **A little challenge.** The game may be too easy. Optional goals, trade-offs, orders with rewards, without breaking the cozy rules.
+- **House-first players.** In the model, a player who pours every coin into the house and buys no pad needs about two hours. A possible cure: the house pad for the next part opens only after two pads of the newest group are bought.
 
 ## A.3 Surprises and events
 
@@ -67,6 +92,9 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 
 - More kinds: pickup reach, pickup speed, unloading speed, selling speed, jackpot size, fruit value, kitten speed, specialist kittens, more stations.
 - Upgrades that work together. Branching paths. Rare, powerful upgrades.
+- **More special pads for the pool** (the document has nine): a tip jar (customers pay a little more); a bigger pot; a long throw (your stack unloads from farther away, fruit flies in long arcs); juicy pairs (a pair drops 10 fruit, not 7); a bigger jackpot shower (30 fruit); a golden lever (your own pull is luckier than the cat's).
+- **More kittens for the bank** (the document has ten): a greeter who waves customers in; a cook; a gardener who makes the tree one size bigger; twins who carry one long stack between them; a night owl who keeps working a little while the yard sleeps; a kitten that fetches the Giant Fruit for you.
+- **Either-or for core pads too**: for example Bigger Basket or Bigger Stand, never both in one yard. Stronger than the special pads, and riskier.
 - Let the player steer the odds: favor certain fruit.
 - Rules to keep: one exciting upgrade beats ten small ones; never show too many choices at once.
 - The next pad group waits in the ground as closed buds, so you can count what is coming but not see what it is.
@@ -74,7 +102,7 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 
 ## A.6 Walking away, other answers
 
-If sleepy cats do not feel right: a limit on how many coins the tray holds; kittens that need a pat now and then; or accepting idle play and designing for it.
+Decided for now (22 December): the yard really stops when you stop. If sleepy cats do not feel right: a limit on how many coins the tray holds; kittens that need a pat now and then; or accepting idle play and designing for it. Still open: a player who wedges a key down. Not worth solving until somebody does it.
 
 ## A.7 The look
 
@@ -101,11 +129,24 @@ A phone version with its own layout and touch controls. Steam features: achievem
 
 Later: let a few people play without explaining anything. Watch what they repeat, where they hesitate and when they stop.
 
+## A.11 More for the hands to do (heart)
+
+The harsh review said: carrying a stack with one action is what phone games do. Phoenix agrees that something could be added, and names the game that inspired him, Chef Knight: there you cut vegetables, stack them, throw them into a soup and sell the soup, so there is more going on between picking up and selling. Nothing here is decided; it needs a brainstorm. Each idea would change the core loop.
+
+- **A second step for the fruit**: a juice press, a jam pot or a pie oven between the tree and the stand. You carry fruit there, it is worked, and the result sells for more. (In the plan of 1.5 this is the new thing of the third yard.)
+- **A garden**: beds where you plant, water and pick, beside the tree. Slow, steady crops next to the lucky tree.
+- **An orchard**: a first jackpot of a fruit plants a small tree of that fruit, which you harvest by walking past.
+- **Catching** (already an experiment, 2.17): fruit caught in the air turns golden.
+- **Shaking the tree**: bump the trunk to drop the last fruit hanging in the branches.
+- **Sorting**: fruit of one kind delivered together sells for more, so the order you pick up in starts to matter.
+- **Orders**: a customer shows what they want; bring exactly that for a bonus.
+- A rule for all of them: movement stays the only action, and the stack stays the star.
+
 ---
 
 # Part B — Where every wish went
 
-Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`docs/interview-2026-12-22.md`) and the ideas from ChatGPT (`docs/chatgpt-ideas-2026-12-22.md`) are the sources. Each wish is listed once. Section numbers point into `GDD-v2.md`; "A.x" points into the idea bank above.
+Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`docs/interview-2026-12-22.md`) and the ideas from ChatGPT (`docs/chatgpt-ideas-2026-12-22.md`) are the sources. Each wish is listed once. Section numbers point into `GDD-v3.md`; "A.x" points into the idea bank above.
 
 | Wish | Where |
 |---|---|
@@ -122,18 +163,18 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 | Customers show they are satisfied | 2.6 |
 | Upgrade pads: visible progress, build-up, pop, visible change | 2.9, 3.6 |
 | Know what an upgrade does | 2.9, 4.3 |
-| More choice in upgrades | 2.9 (groups), A.5 |
+| More choice in upgrades; choices that matter and change the next game | 2.9 (buy what the yard asks for; special pads, two of three), 2.10 (two kittens apply), A.5 |
 | A better goal than the Golden Tree: build a house | 2.8, 2.14 |
 | A reason to pay into the house during the game | 2.8 (places for kittens, pad groups) |
-| Nothing to do after the end; prestige; endless mode | 2.14 (known gap), A.2 |
-| Replayable game | A.2 |
-| Walking away finishes the game | 2.11, A.6 |
+| Nothing to do after the end; prestige; endless mode | 1.5 (the plan), 2.14 (a new yard), A.2 |
+| Replayable game, something new every time, some randomness | 1.5, 2.9, 2.10, A.2 |
+| Walking away finishes the game; the game must need the player | 1.3 (9), 2.11, A.6 |
 | Surprises, ups and downs, less predictable | 2.3, 2.12, A.3 |
 | Special customers | 2.12, A.3 |
-| Truck, box orders, farmers market | A.3 |
+| Truck, box orders, farmers market, seasons | 1.5 (as the new things of later yards), A.3 |
 | Sound and timing like ASMR; everything on one beat and key | Part 3 |
-| Better sounds with ElevenLabs; soundtrack with Suno | 3.5, A.8 |
-| The cutest kittens | 1.2, 2.10, A.7 |
+| Better sounds with ElevenLabs, several to choose from; soundtrack with Suno; music allowed in the prototype | 3.5, A.8 |
+| The cutest kittens; ten different ones with their own skills, a new mix every game | 1.2, 2.10, A.5, A.7 |
 | Rare fruit glows more clearly | 2.4 |
 | Customer variety, expanded | 2.6, A.7 |
 | Fruit stand as a shopkeeper game; juice stand; cooking; market | A.4 |
@@ -141,7 +182,7 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 | A story | A.2 |
 | Progression wilder | 2.9 (bigger end sizes), 2.16 (higher growth target) |
 | A bit more challenge | A.2 |
-| A full game of three hours or more; run length | A.2 |
+| A full game of three hours or more; runs of 20 to 40 minutes | 1.5, A.2 |
 | Art style that stands out; pixel art; hand-made look | 1.3, 5.2, A.7 |
 | 2.5D or 3D; thickness | 3.1, 5.2, A.7 |
 | Eight directions for characters; characters redone | A.7 |
@@ -157,6 +198,14 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 | Lots of settings to play with | 4.5 |
 | Review every part of the game | Part 2 as a whole; the idea bank |
 | Start over with a fresh team; build in stages; heart first | 0, 5.6 |
+| The stand must not be empty most of the time; customers slower at the start | 2.6, 2.16 |
+| A win should be more reward, not only more work (and carrying more is fun) | 2.3 (golden fruit; the showers stay big), 2.17 |
+| Every upgrade must do something you notice | 1.3 (4), 2.9, 5.5 (the test for every pad) |
+| The house needs life; more building stages; the cats come from there | 2.8 |
+| Something more to do, like in Chef Knight (crops, an orchard) | 1.5 (third yard), A.11 |
+| Try the new ideas with switches | 2.17, 4.5 |
+| Stacks hiding the slot machine: leave it | 5.4 |
+| A to-do list for Phoenix | the top of this file |
 | Ideas from the first design document | the idea bank |
 | Ideas from ChatGPT | 1.4 (five kinds of fun), 2.3 (sticky reels, Giant Fruit, the pot, the tree's voice), 2.10 (the giant flies to the player), A.1, 5.7 |
 
@@ -164,46 +213,82 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 
 # Part C — What Claude decided for you
 
-Things the new document decides that you did not decide yourself. Each can be changed; most have a switch or a slider in the test menu.
+Things the document decides that you did not decide yourself. Each can be changed; most have a switch or a slider in the test menu. A star marks the big ones.
+
+## New in version 3
+
+**The full game**
+1. ★ The full game is "many yards": finish a house, take a seed, move on; a street shows every house you built; golden seeds buy things that stay; every yard has a season with one new thing (1.5). All of it is a plan. Only the reshuffle is built now.
+2. The end card offers "a new yard": a new game with other kittens and other groups of special pads. It also shows your best time.
+
+**Kittens**
+3. ★ Ten kittens, five beds. Two apply for every bed, you take one, the other walks on. (You said ten unique kittens and four per game. I made it five, and added the pairs so that it is a choice.)
+4. Their names, looks and talents: Biscuit, Pepper, Mochi, Pip, Pounce, Gizmo, Penny, Lucky, Honey, Sprout. The Lucky Clover pad became Lucky the kitten.
+5. The Lever Cat pulls as fast as you. So standing at the lever is never the best way to play.
+6. The first game uses a fixed order of kittens; later games shuffle.
+
+**Pads**
+7. ★ Special pads: nine of them, three rise at a time, you take two and the third sinks. This is your "two of three". It has a switch.
+8. Which pads are special: Speedy Boots, Fruit Magnet, Quick Hands, Cat Backpacks, Fish Snacks, Signboard, Golden Pairs, Jackpot Bell, Shopping Carts. Five of these are new.
+9. Fewer core pads: Oiled Reels has two levels, not three. The pads for hauler cats, the Lever Cat and the Cashier Cat are gone; kittens come down the road now.
+10. Where each pad sits, and every price. Everything together costs about 15,600 coins (19,400 before).
+
+**The fixes from the harsh review**
+11. ★ Golden fruit: every fruit of a jackpot's shower is golden and worth double. This is my answer to "a win should be more reward". The showers stay as big, because you like clearing them. It has a switch.
+12. Customers follow the stand: they come slowly at the start, and nobody sets off for a stand with no fruit to show. One waits at an empty stand. It has a switch.
+13. Fruit is worth 1, 3, 6, 12, 25 (before: 1, 3, 8, 20, 50), so New Fruits is no longer the whole game.
+14. The house grows in small steps, kittens live in it, and it reacts to the yard. Its first five parts give the beds.
+15. A simple background tune made in code, with a switch.
+16. Two experiments, built last and switched off: big fruit on a pair, and "catch it".
+17. The run has eight stages, one more than before (the experiments).
+
+**What I left alone, because you said so**
+18. The staged near miss stays.
+19. Sleepy cats: the yard falls asleep after a minute without moving, and really stops.
+20. Tall stacks may hide the slot machine.
+21. All the slot machine ideas stay in, each with its switch, the Lever Cat's call too.
+22. The new team still builds from zero.
+
+**Weak spots the model found, not yet fixed**
+23. Bigger Basket 1 and Oiled Reels 1 do not raise income at the moment you buy them. You see and feel them, but the coins come later.
+24. Golden Pairs is the strongest special pad and Fruit Magnet the weakest.
+25. A player who pours everything into the house and buys no pad needs about two hours (A.2).
+26. The stand is still empty about a quarter of the time (before: well over half).
+
+## From version 2, still true
 
 **The slot machine**
-1. The odds: 70% three different, 27% a pair, 3% a jackpot; a pair drops 7 fruit and a jackpot 18. (Before: 65 / 30 / 5 and 5 / 12.)
-2. Vines lock 35% of pairs, and a locked spin hits 30% of the time. A miss pays the pair again.
-3. On a near miss, the fruit you wanted often stops one step away from the line.
-4. The Giant Fruit: only you carry it; it takes no room; at the stand it bursts straight into coins, with no customer. A second jackpot makes it grow.
-5. The pot is full at 12 fruit and then tips over by itself.
-6. No vines before the first jackpot, and the first locked spin always hits, so new players understand it.
-7. The word "jackpot" never appears on screen.
+27. The odds: 70% three different, 27% a pair, 3% a jackpot; a pair drops 7 fruit and a jackpot 18.
+28. Vines lock 35% of pairs, and a locked spin hits 30% of the time. A miss pays the pair again.
+29. The Giant Fruit: only you carry it; it takes no room; at the stand it bursts straight into coins, with no customer. A second jackpot makes it grow.
+30. The pot is full at 12 fruit and then tips over by itself.
+31. No vines before the first jackpot, and the first locked spin always hits, so new players understand it.
+32. The first spins are staged: spin 1 is a pair, no jackpot in the first four spins, a sure jackpot by spin 8.
+33. The slow third reel plays on every spin where the first two reels match, also on the cat's spins.
+34. The word "jackpot" never appears on screen.
 
 **Coins and pads**
-8. Every pad can be paid little by little, and what you paid stays paid. (Before: all or nothing. You asked for this only for the house.)
-9. Big amounts: coins still fly one by one, but each flying coin is then a stack or a sack, so no payment takes longer than about four seconds.
-10. The Cashier Cat throws the coins to you, so you keep seeing them. (Before: they went silently into the number.)
-11. The upgrade sign also shows when you walk up to a pad, not only with the mouse.
+35. Every pad can be paid little by little, and what you paid stays paid.
+36. Big amounts: coins still fly one by one, but each flying coin is then a stack or a sack, so no payment takes longer than about four seconds.
+37. The Cashier Cat throws the coins to you, so you keep seeing them.
+38. The upgrade sign also shows when you walk up to a pad, not only with the mouse.
 
-**House, kittens, customers**
-12. Seven house parts. Each of the first six gives a place for one kitten and a new group of upgrades.
-13. The house is a little under half of all coins. A tested alternative makes it about 60%.
-14. The Lever Cat and the Cashier Cat appear together when only one place is free, so you must choose.
-15. The Lever Cat stays slower than you (as before). It calls you at most once a minute; your own pull then has a better chance.
-16. Sleepy cats: "playing" means moving. Standing still on the spin spot does not count; your farmer falls asleep too.
-17. The special customer waits at its own place until three baskets are full, then pays double. It comes only after the first kitten.
-18. Bigger end sizes, for a wilder finish: carry 36, tree size 4, stand 150, kitten backpacks 14.
+**House, customers, sizes**
+39. Seven house parts; the house is a little under half of all coins.
+40. The special customer waits at its own place until three baskets are full, then pays double. It comes only after the first kitten.
+41. Bigger end sizes, for a wilder finish: carry 36, tree size 4, stand 150.
+42. The growth target is 50 times more coins per minute and a yard 5 times as busy. (The model of version 3 reaches almost 70.)
 
 **The computer game**
-19. No touch controls in this run. (You said "why not" when the joystick already existed; built from zero it costs work.)
-20. Words only in menus, on pad signs and on the end card.
-21. Saving is built last and may be left out of this run.
+43. No touch controls in this run.
+44. Words only in menus, on pad signs and on the end card.
+45. Saving is built last and may be left out of this run.
 
 **The big run**
-22. It stops and waits for you after stages 1, 2 and 3. Later stages keep going while you play.
-23. At most six builders work at the same time; more effort goes into review.
-24. The bot should finish in 15 to 20 minutes, so that a person lands near 20.
+46. It stops and waits for you after stages 1, 2 and 3. Later stages keep going while you play.
+47. At most six builders work at the same time; more effort goes into review.
+48. The bot should finish in 16 to 21 minutes, so that a person lands a little over 20.
 
-**Also decided**
-25. The ending has no family: you move into the house with your kittens. (In the interview you said yes to "your family moving in". The family is saved as idea A.2, because the player's own look is not decided yet.)
-26. The growth target is 50 times more coins per minute and a yard 5 times as busy. (Two reviewers asked for 100 times; the simulation reaches about 60.)
-27. Which pad sits in which group, and every price. The Lever Cat now comes later (about minute 8), so you pull the lever yourself for the first third of the game.
-28. The first spins are staged: spin 1 is a pair, no jackpot in the first four spins, a sure jackpot by spin 8.
-29. The slow third reel plays on every spin where the first two reels match, also on the cat's spins.
-30. Three time values: the Lever Cat waits about ten seconds for you, with no clock on screen; the yard falls asleep after about a minute without moving; the special customer comes every minute or two.
+**Also**
+49. The ending has no family: you move into the house with your kittens. (In the interview you said yes to "your family moving in". The family is saved as idea A.2, because the player's own look is not decided yet.)
+50. Three time values: the Lever Cat waits about ten seconds for you, with no clock on screen; the yard falls asleep after about a minute without moving; the special customer comes every minute or two.
