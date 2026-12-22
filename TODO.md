@@ -9,7 +9,7 @@ all tests pass, `NOTES.md` has the results. Nobody has played it through by hand
 
 ## 1. Waiting for Phoenix
 
-- [ ] Play the game by hand and send detailed notes (feel, speed, sounds, anything unclear)
+- [x] Play the game by hand and send detailed notes (done 2026-12-21: the notes became `PLAN.md`, which is now the main plan)
 - [ ] Try it on a real phone (joystick, sound, speed)
 - [ ] Say if the two trees at the front of the road should go (wide screens)
 
