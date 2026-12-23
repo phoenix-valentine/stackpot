@@ -1,8 +1,8 @@
 # Stackpot! — Ideas and wishes
 
-This file belongs to `GDD-v3.md`. It holds Phoenix's to-do list, everything that is **not** built in the heart run, and the list that shows where each of his wishes went. It stays with Phoenix; the build team does not get it, so that nobody builds from it by mistake.
+This file belongs to `GDD-v4.md` (the build brief; `GDD-v3.md` is the same design in a longer text). It holds Phoenix's to-do list, everything that is **not** built in the heart run, and the list that shows where each of his wishes went. It stays with Phoenix; the build team does not get it, so that nobody builds from it by mistake.
 
-Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md`), the design interview (`interview-2026-12-22.md`), the ideas from ChatGPT (`chatgpt-ideas-2026-12-22.md`), the harsh review (`critique-2026-12-22.md`) and Phoenix's answers to it (`critique-answers-2026-12-22.md`). Older design documents: `GDD.md`, `GDD-full-game-notes.md`, `GDD-v2.md`.
+Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md`), the design interview (`interview-2026-12-22.md`), the ideas from ChatGPT (`chatgpt-ideas-2026-12-22.md`), the harsh review (`critique-2026-12-22.md`) and Phoenix's answers to it (`critique-answers-2026-12-22.md`). Older design documents: `GDD.md`, `GDD-full-game-notes.md`, `GDD-v2.md`, `GDD-v3.md`.
 
 ---
 
@@ -10,7 +10,7 @@ Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md
 
 In order. Cross a line out when it is done.
 
-1. **Read the short version** (`GDD-v3-short.md`, five minutes). Then three parts of `GDD-v3.md` that are new: 1.5 (the full game), 2.9 (pads) and 2.10 (the ten kittens).
+1. **Read `GDD-v4.md`**, at least Parts 1 and 2. To skim it, read only the lines that start with "In short". (`GDD-v4-short.md` is the one-page version for concept art.)
 2. **Go through Part C of this file**, "What Claude decided for you". The lines with a star are the big ones. Say yes, no or change.
 3. **Confirm the slot machine** (2.3), or change it.
 4. **Concept art**: at most six pictures in `docs/concept/`, each with one line saying what to take from it. Or say "none for this run".
@@ -54,7 +54,7 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 
 ## A.2 The goal and what comes after
 
-- **After the house.** There is now a plan: section 1.5 of `GDD-v3.md` (many yards, a street of houses, golden seeds, seasons, a new draw of kittens and special pads every time). Nothing of it is decided. Open questions:
+- **After the house.** There is now a plan: section 1.5 of `GDD-v4.md` (many yards, a street of houses, golden seeds, seasons, a new draw of kittens and special pads every time). Nothing of it is decided. Open questions:
   - What exactly does a golden seed buy? (A head start, a new special pad for the pool, a new event, a new kitten in the bank, a bigger tree from the start.)
   - What is the one new thing in each season? Is four seasons the right frame, or new places (a beach, a mountain, a town)?
   - How long is a later yard: 20 minutes or 40? Does the house get bigger, or do the numbers?
@@ -167,7 +167,7 @@ Claude's order: fair luck first, then fruit of the day, then kitten friends.
 
 # Part B — Where every wish went
 
-Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`docs/interview-2026-12-22.md`) and the ideas from ChatGPT (`docs/chatgpt-ideas-2026-12-22.md`) are the sources. Each wish is listed once. Section numbers point into `GDD-v3.md`; "A.x" points into the idea bank above.
+Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`docs/interview-2026-12-22.md`) and the ideas from ChatGPT (`docs/chatgpt-ideas-2026-12-22.md`) are the sources. Each wish is listed once. Section numbers point into `GDD-v4.md`; "A.x" points into the idea bank above.
 
 | Wish | Where |
 |---|---|

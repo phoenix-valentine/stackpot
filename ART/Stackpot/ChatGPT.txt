@@ -1,0 +1,31 @@
+Generate ONE landscape gameplay screenshot of Stackpot, my cozy 2D fruit-stacking game. Use a 24:13 frame, edge to edge.
+
+If I attached both references, use 01-Gameplay.png for camera, spacing, scale and UI. Use 02-Grandpas-Orchard.png for the art, character design and handmade details. When they differ, the first image controls the layout. If only one is attached, use the written brief for everything else.
+
+GRANDPA’S ORCHARD • ART DIRECTION
+
+Draw a vintage Central European folk tale in crisp 2D pixel art. Think of a well-loved children’s book printed in warm inks on aged ivory paper. Suggest age through color and small hand-cut details. Keep the screen itself clean and sharp.
+
+Use one visible pixel grid. Build rounded silhouettes from deliberate stair steps. Outline figures and fruit in thin dark walnut, lighter on sunlit edges. Use three to five distinct tones per material. Show wood grain with curling pixel strokes, foliage in overlapping clumps and cloth with a few woven checks. Use sparse dithering in bark and leaf shadows. Keep the grass quiet.
+
+Light from the upper left. Use honey on raised edges, cream for light surfaces, russet in the wood and muted olive in the shadows. Ground every sprite with a short shadow to the lower right. Let red apples, yellow-green pears and purple plums carry the strongest color contrast. Give each fruit a tiny cream glint.
+
+Use country craft details sparingly. Repeat a smiling sun between two blue swallows, a painted tulip, or a scalloped embroidery edge on related objects. Give characters short sturdy bodies, rosy cheeks, expressive eyes and practical farm clothes. Keep the mood playful and warm. Avoid pink color casts, neon greens, sepia monochrome, smooth vector curves, 3D gloss, blur, paper overlays and cinematic bloom.
+
+Use these approximate color anchors from the gameplay reference. Walnut outline #34140F, bark #6E2C19, golden olive grass #CCB147, worn earth #FAB671, cream #FDE6AB, autumn gold #FBAE0D, apple #F93025, pear #D9D028, plum #914893, faded blue #6A77B6. Keep each hue distinct under the warm light.
+
+CAMERA AND SCALE
+
+Use a high three-quarter overhead view, looking down at a flat, walkable yard with the fronts of objects visible. Keep the same sprite scale from top to bottom. No horizon, diamond grid, perspective shrinkage, large foreground figures, border or title. Aim for the visual scale of a 576 × 312 game canvas enlarged with crisp pixels. The farmer is about 30 pixels tall before the fruit stack, each fruit about 12 pixels. Keep important silhouettes clear at phone size.
+
+CURRENT GAMEPLAY SCENE
+
+At top center, fit the entire magical tree into the upper 30% of the screen, about one fifth of the screen wide. Grandpa has gnarled roots, ochre and burnt-orange leaves, round brass spectacles, a knobby nose, two curled golden leaves for a moustache and a kind smile. Above his face, build a carved fruit machine directly into the trunk. Crown it with the sun and swallows. Show exactly three ivory reel windows in a row, plum, plum, lemon. Add a red ball lever on the right and a brass bell on the left.
+
+Directly below the roots, scatter about eleven separate fruits on a softly worn patch of ochre soil. At its right edge, a small farmer with chestnut braids, straw hat, red scarf, patched denim overalls and boots heads toward the stand. She steadies a shallow basket on her hat with both hands. Balance five individual fruits in one slightly wobbly vertical stack, each touching the next. Keep clear grass behind the stack.
+
+Upper left of the tree, add a tiny wooden cat shelter with ear-shaped roof peaks and a paw print. To the left of the fruit patch, stagger three round brass upgrade pads. Show a cat with 50, a tree with 50 and a glowing peach with 25. Put a small downward arrow over the peach.
+
+Keep the lower middle open for running. At bottom center, line up a low three-bin fruit stand directly below the tree, set into a horizontal fence. Place a pale chevron delivery strip just above it and a blue gingham mat to its right. On the road below, four small customers queue with baskets. The first wants an apple, shown in a small thought bubble.
+
+Two vertical rows of low bushes mark the sides of the yard. Keep autumn maples, pines, mushrooms and fallen leaves mainly beyond those rows. No farmhouse, river or bridge. Show a small wooden coin counter with 41 at top left and speaker and reset icons at top right. Icons and numbers only. Leave out tutorial hands, key hints and lettering.

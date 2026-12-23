@@ -1,4 +1,4 @@
-# tools/econ-v3 — the economy model behind GDD-v3.md
+# tools/econ-v3 — the economy model behind GDD-v3.md and GDD-v4.md
 
 A small model of the game's economy (not the game). It answers: when is the house finished, what holds income back, and what is each pad, kitten and special pad worth?
 
@@ -9,7 +9,7 @@ A small model of the game's economy (not the game). It answers: when is the hous
     node tools/econ-v3/run.js all seeds=200   everything (about two minutes)
     node tools/econ-v3/tune.js                finds prices for the schedule in config.js
 
-Every number is in `config.js` (function `v3()`), and they are the starting values written in GDD-v3.md.
+Every number is in `config.js` (function `v3()`), and they are the starting values written in GDD-v3.md and GDD-v4.md.
 The model before it is `tools/econ-v2` (GDD-v2.md).
 
 Results of 22 December 2026 (200 games): house finished at 18:48 (about 16:15 to 22:00); careless bot 22:16;

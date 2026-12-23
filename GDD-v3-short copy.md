@@ -1,6 +1,3 @@
-# Stackpot! — the short version
-
-A loose, simple picture of the game. The full design is in `GDD-v3.md`.
 
 ## The game in one breath
 
@@ -34,17 +31,15 @@ You only walk. Everything else happens because of where you stand.
 - Three reels in the trunk show fruit. Every spin gives fruit, so you never lose.
 - Three different fruits: a few fall. Two the same: more. Three the same: **jackpot**, a fountain of fruit.
 - Sometimes vines lock two matching reels, and the next spin decides if the third one matches.
-- A jackpot's fruit is **golden**: it gleams and is worth double.
-- A jackpot also drops one **giant fruit** that only you can carry.
-- A pot high in the tree fills up spin by spin, then tips over.
+- A jackpot's fruit has **golden** glow: it gleams and is worth double.
 
 ## The goal: build your house
 
-You start with a tent beside a building site. You pay for the house part by part: foundation, walls, windows, a second floor, a roof. Each finished part brings a bed for one more kitten, or new upgrades, or both. Kittens live in the house: they look out of its windows and go home to sleep. When the house is finished, you move in. That is the ending.
+You start with a tent beside a building site. You pay for the house part by part: foundation, walls, windows, a second floor, a roof. Each finished part brings a bed for one more kitten, or new upgrades, or both. When the house is finished, you move in. That is the ending.
 
 ## The kittens
 
-There are ten kittens, and each is one of a kind: its own coat, its own name, its own talent. Your house has five beds. For every bed two kittens come down the road, and you choose which one moves in. The other walks on. So every game has a different family.
+There are ten kittens, and each is one of a kind: its own coat, its own name, its own talent. Your house has five beds. When you upgrade the house a random kitten moves in so you have some variation if you keep playing new runs.
 
 - **Biscuit**: big and ginger. Carries a lot, walks slowly.
 - **Pepper**: small and black. Carries little, runs fast.
@@ -57,19 +52,18 @@ There are ten kittens, and each is one of a kind: its own coat, its own name, it
 - **Honey**: cream. Sits on the counter; customers leave a tip.
 - **Sprout**: tabby with a leaf on its head. Makes one fruit of every spin golden.
 
-When you stop playing, they walk home, curl up and fall asleep. When you come back, they wake up.
+When you stop playing, they curl up and fall asleep. When you come back, they wake up.
 
 ## Choices
 
-- **Which kitten moves in.**
-- **Special upgrades**: three appear, you can take two.
+- **Special upgrades**: three appear, you can pick one
 - **What the yard needs**: fruit piling up means carry more, a full stand means sell more, an empty ground means grow more.
 
 ## How it grows
 
 It starts with one farmer, one small tree and three kinds of fruit. It ends with a huge tree, a tower of fruit on your head, five kittens, two lines of customers, sacks of gold and a finished house. One yard takes about 20 minutes.
 
-**The full game is many yards.** When a house is finished you take a seed from the tree and move on to an empty yard down the road. Every yard has other kittens, other upgrades and something new to do. Behind you a street grows, with every house you have built.
+**The full game is many yards.** When a house is finished you take a seed from the tree and move on to an empty yard down the road. Every yard has other kittens, other upgrades and something new to do.
 
 ## What you see in the yard
 
