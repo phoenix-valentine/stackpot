@@ -6,16 +6,16 @@
 
 A first prototype of this game was built, played and liked. This document keeps what worked, fixes what felt flat, and makes it a computer game. A new team builds it **from zero**, without seeing the first prototype.
 
-- **A vision, not a law.** A better way to reach the feeling described here is welcome. A change to what the game is (a rule, a left-out feature, another layout) is decided once by the team and written in `DECISIONS.md` with the reason. Changing the steps of the loop (2.1) is Phoenix's decision.
-- **Numbers are starting values. TRY** marks an experiment with an on/off switch (4.5); the game must feel complete with any of them off.
+- **A vision, not a law.** A better way to reach the feeling described here is welcome. That freedom belongs to the team, not to each builder alone: a change to what the game is (a rule, a left-out feature, another layout) is decided once, written in `DECISIONS.md` with the reason, and then everybody follows it. Changing the steps of the loop (2.1) is Phoenix's decision.
+- **Numbers are starting values. TRY** marks an experiment with an on/off switch (4.5); the game must still work and still end with each one off.
 - **Three things are firm:**
   1. The heart comes first. The loop of Part 2 must feel wonderful before anything else exists.
   2. The feel is the product. Weight, timing and sound (Part 3) are the reason to play, not polish.
-  3. The technical rules of 5.3 are exact.
+  3. The technical rules of Part 5 (5.3, and the four safety rules of 5.6) are exact where separate people must fit their work together.
 - **Parts 1 to 4 are the game. Part 5 is for the builders.**
 - **To skim:** read only the lines in italics that start with "In short". They tell the whole game in a few minutes.
 - **Not in this run:** the full game around the heart (1.5), a story, the final art style, recorded sounds and a real soundtrack, a phone version. Do not build them; do not block them.
-- **Before the run starts:** Phoenix confirms the slot machine (2.3). Concept art is in `docs/concept/`, or he says "none for this run". He has gone through the list of what this document decided for him (his own file `IDEAS.md`, which the team does not get).
+- **Before the run starts** (all three must be done on the day): Phoenix confirms the slot machine, and the status line of 2.3 then says "Confirmed by Phoenix". Concept art is in `docs/concept/`, or he says "none for this run". He has gone through the list of what this document decided for him (his own file `IDEAS.md`, which the team does not get) and changed what he wants changed.
 
 ---
 
@@ -65,7 +65,7 @@ How Phoenix plays: he never stands still. During a spin he looks at the reels fo
 
 ## 1.5 The full game: many yards
 
-*In short: One yard is one game. Finish the house, then move on to a new yard with other kittens and one new thing to do, while a street of your houses grows behind you. Planned, not built now.*
+*In short: One yard is one game. Finish the house, then move on to a new yard with other kittens and one new thing to do, while a street of your houses grows behind you. A plan: this run builds only the new draw, the "a new yard" card and a best time.*
 
 **A plan, not part of this run.** It is here so the heart is built to fit it. Phoenix decides the details after playing the heart. The aim: at least three hours before a player has seen everything, and a reason to keep playing long after.
 
@@ -107,7 +107,7 @@ One playthrough, from the first apple to the finished house, takes a person abou
 
 ## 2.2 The yard
 
-*In short: One wide screen. The tree in the middle, the stand at the bottom by the road, the house on the right, pads beside the things they change.*
+*In short: One wide screen. A suggested layout: the tree in the middle, the stand at the bottom by the road, the house at one side, pads beside the things they change.*
 
 One wide picture, no scrolling, laid out for a monitor (Part 4). A suggestion, not a blueprint:
 
@@ -136,8 +136,8 @@ One wide picture, no scrolling, laid out for a monitor (Part 4). A suggestion, n
 - **Use the whole width.** Tree, stand, house, pads and road are spread over the whole picture, not gathered in a square in the middle. The picture shows 32 × 18 units; one unit is the player's width.
 - The tree is the landmark in the middle. The house site is big and visible from the first second: wooden posts, string and a tent. It is a promise.
 - The walk from the spin spot to the stand is about 8 units and takes about 2.5 seconds at the start. The economy rests on this number. No pad is more than about 3 seconds from the spin spot or the stand.
-- The spin spot is beside the trunk, so the player and the stack do not cover the reels.
-- The tallest stack must fit under the top edge of the picture. 36 full-size fruit would be taller than the picture, so fruit in a tall stack sit closer together, or the tower gets wider; the builders choose. The same goes for a kitten's stack (up to 72, 2.10).
+- The spin spot is beside the trunk, so the player and the stack never cover the reels.
+- The tallest stack must fit under the top edge of the picture. 36 full-size fruit would be taller than the picture, so fruit in a tall stack sit closer together, or the tower gets wider; the builders choose. The same goes for a kitten's stack (up to 72 with Cat Backpacks, 2.9).
 - Pads sit beside the thing they change, never in the drop area or on the path between tree and stand. One exception: every group of special pads rises at the same place, a row of its own between the player pads and the stand pads.
 - The player and the kittens work on the yard side of the stand; customers stay on the road side and walk in from beyond the edge of the picture, at every screen width.
 - Only the trunk, the stand and the house are solid. Characters pass through each other.
@@ -146,7 +146,7 @@ One wide picture, no scrolling, laid out for a monitor (Part 4). A suggestion, n
 
 *In short: Every spin gives fruit. Three different: a little. A pair: more. Three of a kind: a golden jackpot shower and a Giant Fruit. Vines can lock a pair for one hopeful spin, and a pot fills up and tips over.*
 
-**Status: agreed with Phoenix on 22 December. He wants all of it built, each part with its switch, and may still change it before the run.** It is the heart of the heart.
+**Status: agreed with Phoenix on 22 December. He wants all of it built, each part with its switch, and may still change it before the run.** It is the heart of the heart. Sticky reels, golden fruit, the Giant Fruit and the pot are tests, so the game must feel complete with any of them switched off.
 
 ### The base
 
@@ -253,7 +253,7 @@ Phoenix liked this part most in the first prototype. Build it as described and m
   - Customers come slowly at first and faster as the stand grows: one every 4 seconds per counter at the start (2.9).
   - A new customer sets off only for fruit that nobody before them will take; customers in the queue and customers still walking in both count. At an empty stand exactly one customer waits, happily, with a thought bubble: one in all, also with two counters. Nobody else comes until there is fruit to show.
   - So early the road is quiet and the boxes hold fruit for a while; late the road is busy because the stand is rich. At most four customers queue per counter.
-- The customer at the counter takes up to one shopping basket of fruit (3 at the start). **You see each fruit hop into the basket.** Serving takes a short hello (about 0.4 seconds), then one tick per fruit (3.3). A customer leaves with what is there, at least one fruit; they never wait to fill up. They pay when they leave: the sum of their fruit.
+- The customer at the counter takes up to one shopping basket of fruit (3 at the start). **You see each fruit hop into the basket.** Serving takes a short hello (about 0.4 seconds), then one tick per fruit (3.3): under a second for a basket of 3, under two seconds for a basket of 10. A customer leaves with what is there, at least one fruit; they never wait to fill up. They pay when they leave: the sum of their fruit.
 - The aim: the boxes hold fruit most of the time, and sometimes the stand is full (2.16). A full stand is the yard saying "sell more".
 - **Customers react.** A happy hop, a sparkle, a pleased little sound. Serving them should feel good.
 - **A big sale is a big moment.** A basket of apples is a few coins and a small chime. A basket of durians is a burst of gold, a rich ringing and a customer who jumps for joy. Scale the celebration with the value of the sale, in clear steps.
@@ -317,7 +317,7 @@ Pads are thick round buttons on the ground, with thickness like the fruit and th
 
 - Coins in a pad stay there. No refund (one exception below).
 - After a pop, a pad (and the house pad) takes no more coins until you step off and on again.
-- "You can pay it" always means: your balance covers the rest of the price.
+- "You can pay it" always means: your balance covers the rest of the price. The guide marker uses this meaning. (Only the bot also counts the coins on the tray, 5.5.)
 
 **Two kinds.** **Core pads** are the backbone: everybody buys all of them, in any order inside their group. **Special pads (TRY)** come in threes, and you can take only two.
 
@@ -403,7 +403,7 @@ Kittens are the helpers and the charm of the game, and choosing them is its bigg
 
 ## 2.11 Sleepy cats (TRY)
 
-*In short: Stop moving for a minute and the whole yard falls asleep. Nothing is earned until you move again.*
+*In short: Stop moving for a minute and the whole yard falls asleep. Once the stand has sold out, nothing more is earned until you move again.*
 
 **The kittens only work while you play.** "Playing" means moving: a movement key or the stick. The mouse does not count, and standing still does not count, also on the spin spot or on a pad.
 
@@ -425,7 +425,7 @@ The heart has exactly one surprise, to test what surprises do. Every minute or t
 
 ## 2.13 The first minute
 
-- No title screen: the game is live. The player stands between tree and stand. One customer already waits at the empty stand.
+- No title screen is needed to start: the game is live. The player stands between tree and stand. One customer already waits at the empty stand.
 - A small hint shows the movement keys until the player moves.
 - **One guide marker at a time**: a bouncing arrow over the next thing to do, with a ring on the ground. In order: the spin spot, the fruit, the stand, the coins, the first pad once you can pay it, and once the house pad, the first time you can pay the Foundation. After that it prefers the pad closest to done. A pad the player can pay always comes before "collect coins".
 - The marker fades once the player has learned the loop. It comes back only after a long pause, and never after the first kitten is hired (Gizmo's call borrows the arrow; that is the one exception).
@@ -457,7 +457,7 @@ When the last part of the house is paid, a celebration of about ten seconds play
 
 ## 2.16 Pacing
 
-*In short: First sale within 20 seconds, first kitten at about 2 minutes, house finished after about 20 (the bot: 16 to 21). The stand is rarely empty, and growing, carrying and selling take turns holding you back.*
+*In short: First sale within 20 seconds, first kitten between 1:30 and 3:30, house finished after about 20 minutes (the bot: 16 to 21). The stand is empty at most a quarter of the time, and growing, carrying and selling take turns holding you back.*
 
 Targets for a bot that plays sensibly. A person is slower, so the bot should finish a little early. **Firm** rows must be met by the middle game of many seeds (the median), not by every game. The others are a picture of a good run: report them, do not bend the game to hit them.
 
@@ -667,8 +667,8 @@ The heart of Part 2, with the feel of Part 3, as a computer game as in Part 4: p
 - One canvas, drawn in code. No 3D library.
 - **Thickness is drawn, not modeled.** A coin shows its edge; fruit is shaded round, with a highlight; pads look like raised buttons. Everything that moves has a soft shadow on the ground, and a thing in the air has its shadow below it.
 - Flat, warm colors, a darker outline around things you can use, one light direction for the whole yard.
-- **Concept art** (`docs/concept/`): at most six pictures, each with one line from Phoenix on what to take from it. It shows mood, colors and shapes and never adds anything to the game: where a picture and this document disagree, this document wins. A rough likeness is enough. With "none for this run", the style sheet is made from the lines above alone.
-- **One person reads the pictures** and, in stage 1, makes a short style sheet (colors as numbers, outline, light, proportions) and one style file in code that every drawing uses. Many hands then draw one look, and a later change of style is a change in one place.
+- **Concept art** (`docs/concept/`): at most six pictures, each with one line from Phoenix on what to take from it. It shows mood, colors and shapes and never adds anything to the game: where a picture and this document disagree about what exists, this document wins. A rough likeness is enough. With "none for this run", the style sheet is made from the lines above alone.
+- **One person reads the pictures** and, in stage 1, makes a short style sheet (colors as numbers, outline, light, proportions) and one style file in code that every drawing uses. Everybody else follows the style sheet. Many hands then draw one look, and a later change of style is a change in one place.
 - Do not spend the run on art beyond what the heart needs: clear shapes, weight, readable fruit, adorable kittens.
 
 ## 5.3 Technical rules (firm)
@@ -698,7 +698,7 @@ Facts, not designs. The team has not seen the first prototype and should not reb
 - The guide arrow never reached the first upgrade, because coins kept arriving and "collect coins" came first.
 - A yellow or orange round fruit in a white thought bubble looked like a fried egg.
 - On a wide screen you see where customers appear and vanish. Trees put there to hide it looked as if they grew on the road.
-- Tall stacks covered the reels when a kitten walked past the tree. (Phoenix does not mind much; do not spend long on it.)
+- Tall stacks covered the reels when a kitten walked past the tree. Keeping only the player beside the trunk is not enough. (Phoenix does not mind much; do not spend long on it.)
 - The stand stood empty because customers came as fast at the start as at the end. Buying order did not matter because carrying alone held income back all game. The bot stood still at the lever, on pads and at the coin tray.
 - Saving in the middle of a payment gave the price back twice, and loading left bought pads in a wrong state. Test saving and loading at many moments.
 - The bot's walk from tree to stand includes picking fruit up on the way, so it is slower than the distance suggests. Tune the layout first, the prices second.
@@ -730,7 +730,7 @@ Nobody can feel a 20-minute economy by thinking. A bot plays it, with the same i
 
 Of two kittens it takes one by chance, and of three special pads two by chance, so that many games cover every draw. It plays many seeds and prints when each moment of 2.16 happened.
 
-**Trap bots** have no time target; each only has to finish the house with nothing stuck. If one needs more than twice the normal time, say so: that is a trap for real players.
+**Trap bots** only have to finish the house with nothing stuck. They have no time target, except the careless bot (by 27:00, firm, 2.16). If one needs more than twice the normal time, say so: that is a trap for real players.
 
 - The careless bot: the same play, but it lets go of the controls for 30 seconds in every 90 and never answers a call.
 - One pours its coins into the nearest pad, not the cheapest. One buys a random open thing. One pours everything into the house first.
