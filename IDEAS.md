@@ -141,6 +141,28 @@ The harsh review said: carrying a stack with one action is what phone games do. 
 - **Orders**: a customer shows what they want; bring exactly that for a bonus.
 - A rule for all of them: movement stays the only action, and the stack stays the star.
 
+## A.12 Ideas from the Game Mechanic Compendium
+
+Found on 22 December 2026 in the Game Mechanic Compendium (compendium.tallmove.com), a catalog of mechanics from many games. The catalog says what a mechanic is and which games use it. That it would be fun in Stackpot is Claude's guess. Nothing here is decided.
+
+**Small and safe: could fit the heart**
+
+- **Fair luck.** Every spin without a jackpot makes the next jackpot a tiny bit more likely; a jackpot resets it. Nobody gets a long dry run. Invisible and cheap. (Compendium: pseudo-random distribution; Tetris does this with its pieces.)
+- **Fruit of the day.** A chalkboard at the stand shows one fruit that sells double. It changes with each finished house part. Every spin then has something to hope for besides a jackpot. (Compendium: daily luck and price patterns; Animal Crossing.)
+- **Smart surprises.** The special customer comes when the stand is full and the yard is calm, not at a random moment. Same surprise, better timing. (Compendium: AI Director, a system that places busy moments after calm ones.)
+
+**Bigger: for the full game, after the heart**
+
+- **Kitten friends.** Some kittens are friends. When both live in your house, they do something extra together. The pairs are found by playing, and the kitten album remembers them. (Compendium: paired evolution and bond bonuses.)
+- **Pick your next yard.** At the end, two roads lead on. Each shows its twists (a windy year, a golden year), and you choose. The plan in GDD-v3 1.5 draws twists by chance; this adds a choice. (Compendium: mission modifiers shown in advance.)
+- **Fill the board.** A payoff for the jackpot collection board of A.1: fill one row and the tree throws a fruit rain. (Compendium: wizard modes in pinball.)
+- **Golden visitor.** Now and then a golden butterfly drifts through the yard. Walk into it for a short treat; the kittens chase it. Cozy version: it leaves slowly, with no countdown. (Compendium: fleeting bonuses; Cookie Clicker's golden cookie. The catalog notes this mechanic works through fear of missing out, so the cozy version matters.)
+- **Market bell.** A pad that can be paid again and again. Each time, a rush of customers comes for a while. Useful when the stand is full. (Compendium: marketing campaigns; Lemonade Stand.)
+
+**Looked at and left out:** deadlines, quotas, spoiling fruit and impatient queues (they break the cozy rules); betting, push your luck and loot boxes (they break "you never bet anything"); timed button presses (the "catch it" experiment in GDD-v3 2.17 already is this idea, in a way that fits).
+
+Claude's order: fair luck first, then fruit of the day, then kitten friends.
+
 ---
 
 # Part B — Where every wish went
