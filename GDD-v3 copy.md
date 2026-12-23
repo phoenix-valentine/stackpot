@@ -42,7 +42,7 @@ You play a small, friendly farmer. The farmer looks like a cute young girl.
 5. **Start small, end spectacular.** One apple falling at the start; a yard overflowing with fruit, kittens, customers and gold at the end.
 6. **Nothing is ever lost.** No bets, no penalties, no timers that punish. (This also keeps a game about a slot machine safe for children: you never bet anything. The machine is a fruit tree with reels, never a casino.)
 7. **It must not look machine-made.** One cohesive, charming style that looks drawn by a person with taste.
-8. **You cannot have everything in one yard.** More is offered than you can take: more kittens than beds so they move in at random, you can choose one special upgrade out of three. What you leave behind is a reason to play again, and no two games are the same.
+8. ==🟠**You cannot have everything in one yard.** More is offered than you can take: more kittens than beds so they move in at random, you can choose one special upgrade out of three. What you leave behind is a reason to play again, and no two games are the same.
 9. **The game needs you.** The yard works only while you play. Nothing is earned while you are away.
 
 ## 1.4 What the first prototype taught us
