@@ -1,8 +1,8 @@
 # Stackpot! — Ideas and wishes
 
-This file belongs to `GDD-v4.md` (the build brief; `GDD-v3.md` is the same design in a longer text). It holds Phoenix's to-do list, everything that is **not** built in the heart run, and the list that shows where each of his wishes went. It stays with Phoenix; the build team does not get it, so that nobody builds from it by mistake.
+This file belongs to `GDD/GDD-v5.md`, the build brief for the core loop. It holds Phoenix's to-do list, everything that is **not** built now, and the list that shows where each of his wishes went. It stays with Phoenix; the build team does not get it, so that nobody builds from it by mistake.
 
-Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md`), the design interview (`interview-2026-12-22.md`), the ideas from ChatGPT (`chatgpt-ideas-2026-12-22.md`), the harsh review (`critique-2026-12-22.md`) and Phoenix's answers to it (`critique-answers-2026-12-22.md`). Older design documents: `GDD.md`, `GDD-full-game-notes.md`, `GDD-v2.md`, `GDD-v3.md`.
+Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md`), the design interview (`interview-2026-12-22.md`), the ideas from ChatGPT (`chatgpt-ideas-2026-12-22.md`), the harsh review (`critique-2026-12-22.md`), Phoenix's answers to it (`critique-answers-2026-12-22.md`) and his review of version 4 (`review-of-gdd-v4-2026-12-23.md`). Older design documents are in `GDD/`.
 
 ---
 
@@ -10,20 +10,43 @@ Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md
 
 In order. Cross a line out when it is done.
 
-1. **Read `GDD-v4.md`**, at least Parts 1 and 2. To skim it, read only the lines that start with "In short". (`GDD-v4-short.md` is the one-page version for concept art.)
-2. **Go through Part C of this file**, "What Claude decided for you". The lines with a star are the big ones. Say yes, no or change.
-3. **Confirm the slot machine** (2.3), or change it.
-4. **Concept art**: at most six pictures in `docs/concept/`, each with one line saying what to take from it. Or say "none for this run".
-5. **The ten kittens**: keep their names and coats, or change them.
-6. **Say "go"** for the big run. It builds in a new empty folder outside iCloud.
-7. **During the run**: play after stages 1, 2 and 3. Each stage comes with one question to answer.
-8. **After the run**: put the ElevenLabs key in a small file on your Mac (never in the chat), and pick sounds by ear.
-9. **After playing the heart**: decide the plan for the full game (1.5). What does a golden seed buy? What is new in each season?
-10. **A brainstorm for later**: something more for the hands to do (A.11 below).
+1. **Read `GDD/GDD-v5.md`**, at least Parts 1 and 2. To skim it, read only the lines that start with "In short".
+2. **Answer three small questions** (Part C, "My guesses in version 5"): the five helpers, the slow third reel, and the chord changes.
+3. **Say "go"** for the big run. It builds in a new empty folder outside iCloud, from `GDD-v5.md` alone. No concept art this time.
+4. **During the run**: play after stages 1, 2 and 3. Each stage comes with one question to answer.
+5. **After the run**: pick the sounds (A, B or C) by ear in your panel. Later, put the ElevenLabs key in a small file on your Mac (never in the chat).
+6. **When the core loop is good**: try the ideas of A.0 one at a time, the ones you miss most first.
 
 ---
 
 # Part A — The idea bank
+
+## A.0 On hold since 23 December
+
+These were in `GDD/GDD-v4.md` and were taken out so that the new prototype is only the core loop. Nothing is thrown away: the full rules of each are still in version 4, in the section named here. Try them one at a time once the loop is good.
+
+| Idea | What it is | Full rules in GDD-v4 |
+|---|---|---|
+| **Sticky reels** | After a pair, vines lock the two matching reels; the next spin decides if the third one matches | 2.3, point 3 |
+| **The Giant Fruit** | A jackpot also drops one enormous fruit that only you can carry; it bursts into coins at the stand | 2.3, point 4 |
+| **The pot** | A pot in the tree fills with one bonus fruit per spin and tips over when it is full or at a jackpot | 2.3, point 5 |
+| **Golden fruit** | A jackpot's fruit is worth double. Phoenix's version: the fruit keeps its own color and only shines or sparkles gold, so a red apple stays red | 2.3 |
+| **Gizmo's call** | The Lever Cat saves a locked spin for you and waves you over; your own pull has better odds | 2.10 |
+| **The special customer** | Now and then a customer with a handcart waits for three full baskets and pays double | 2.12 |
+| **Special pads** | Three rise at a time and you take two. Six of them are on hold with the idea: Fruit Magnet, Quick Hands, Fish Snacks, Golden Pairs, Jackpot Bell, Shopping Carts | 2.9 |
+| **More kittens** | Honey (customers leave a tip) and Sprout (one fruit of every spin grows golden). Both need a look that shows what they do | 2.10 |
+| **Choosing kittens** | Ten kittens in a bank, a different mix in every game. Phoenix: never by turning a kitten away. Find another way to choose | 2.10 |
+| **The house is alive** | Kittens live in it and look out of the windows, it reacts to jackpots and sales, small things move in, evening light | 2.8 |
+| **Big fruit** | A pair drops its matching fruit as big fruit: worth three, takes one place | 2.17 |
+| **Catch it** | Fruit caught before it lands turns golden | 2.17 |
+| **The full game** | Many yards, a street of your houses, a kitten album, golden seeds, a season with one new thing per yard | 1.5 |
+| **A new yard, with another draw** | Starting again with other kittens and other pads | 2.14, 4.6 |
+| **Concept art for the builders** | Up to six pictures with one line each. Phoenix tried it in another prototype and the result was not better; back when the real art is made | 5.2 |
+
+Phoenix on the full game (23 December): a street of houses between yards is too much for now. Later, some simple way to see what you have built (the yards, a kitten album) is enough. Decide it when the first yard is fun.
+
+Also open from the same review: the game has almost no choices again. Kitten choice and special pads were the answer, and both are on hold. The only choice left is the order of buying inside a group.
+
 
 Everything here is saved on purpose and none of it is decided. Nothing here is built in the heart run. Ideas marked **(heart)** would change the core loop, so they need a decision before they are tried.
 
@@ -54,7 +77,7 @@ Everything here is saved on purpose and none of it is decided. Nothing here is b
 
 ## A.2 The goal and what comes after
 
-- **After the house.** There is now a plan: section 1.5 of `GDD-v4.md` (many yards, a street of houses, golden seeds, seasons, a new draw of kittens and special pads every time). Nothing of it is decided. Open questions:
+- **After the house.** There is now a plan: section 1.5 of `GDD/GDD-v4.md` (many yards, a street of houses, golden seeds, seasons, a new draw of kittens and special pads every time). Nothing of it is decided. Open questions:
   - What exactly does a golden seed buy? (A head start, a new special pad for the pool, a new event, a new kitten in the bank, a bigger tree from the start.)
   - What is the one new thing in each season? Is four seasons the right frame, or new places (a beach, a mountain, a town)?
   - How long is a later yard: 20 minutes or 40? Does the house get bigger, or do the numbers?
@@ -167,7 +190,7 @@ Claude's order: fair luck first, then fruit of the day, then kitten friends.
 
 # Part B — Where every wish went
 
-Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`docs/interview-2026-12-22.md`) and the ideas from ChatGPT (`docs/chatgpt-ideas-2026-12-22.md`) are the sources. Each wish is listed once. Section numbers point into `GDD-v4.md`; "A.x" points into the idea bank above.
+Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`docs/interview-2026-12-22.md`) and the ideas from ChatGPT (`docs/chatgpt-ideas-2026-12-22.md`) are the sources. Each wish is listed once. Section numbers are those of `GDD/GDD-v4.md`; "A.x" points into the idea bank above. In `GDD/GDD-v5.md` sections 2.12 and 2.17 are gone and 2.13 to 2.16 became 2.12 to 2.15. A wish whose answer is now on hold is in A.0.
 
 | Wish | Where |
 |---|---|
@@ -234,9 +257,37 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 
 # Part C — What Claude decided for you
 
-Things the document decides that you did not decide yourself. Each can be changed; most have a switch or a slider in the test menu. A star marks the big ones.
+Things the document decides that you did not decide yourself. Each can be changed.
 
-## New in version 3
+## My guesses in version 5
+
+Your review of version 4 left three things open. I guessed; say if you want it the other way.
+
+1. **The five helpers keep their own ways of working.** Biscuit carries a lot slowly, Pepper little and fast, Mochi takes the best fruit first, Pounce throws fruit into the boxes, Pip follows you with a second stack. You did not object to these, and you can see what each does. If Pounce and Pip are too much for the core loop, I make them plain carriers.
+2. **The slow third reel stays**, with the fruit that sometimes stops one step off the line. It changes no rule; it is feel, and it is one of the six moments of Part 3. You took out vines, the Giant Fruit, the pot and golden fruit, and did not name this one.
+3. **The chord changes stay, with a switch**, until you have heard them. (What they are: see my explanation in the chat, or 3.4.)
+
+## Also decided in version 5
+
+4. Eight kittens, and you get them all. The five helpers arrive by themselves, one with each of the first five house parts, in a fixed order: Biscuit, Pepper, Mochi, Pounce, Pip. The Lever Cat, the Cashier Cat and the Lucky Cat are pads you buy.
+5. Lucky looks like a beckoning cat statue and waves its paw at every pair and jackpot, so you see where the luck comes from. A kitten page in the pause menu says what each kitten does.
+6. Speedy Boots, Signboard and Cat Backpacks are ordinary pads again. The other six special pads are on hold (A.0).
+7. The rule "new pads first" stays: after a house part, the house pad waits until you buy one of the new pads. Without it, a player who pours everything into the house needs over two hours in the model; with it, 23 minutes.
+8. The ground limit is 60, then 120 and 240 as the tree grows.
+9. Jackpot odds are unchanged: 3%, or 5% with Lucky. Without vines that is a jackpot about every 30 spins, a little over one a minute.
+10. All prices are new (about 13,700 coins in all). The model's bot finishes the house at about 18:45.
+11. The end card keeps a best time. "A new yard" became plain "start again".
+12. The builders tune every number themselves with a bot, and report what they changed. Your panel is smaller: a few sliders, the sound choices A, B, C, and a read-out.
+13. No cap on the number of builders; the brief asks them to be a little careful with effort. The run still stops for you after stages 1, 2 and 3. Seven stages now.
+14. The farm girl: ginger braids, freckles, blue eyes, straw hat, overalls. The word you were looking for is "overalls" (or "dungarees").
+15. The kittens live in the yard until the house is finished, and nap where they work. They move in at the ending.
+
+**Weak spots the model found in version 5, not fixed (the builders' bot must look at them):**
+- These change the hands more than the income at the moment you buy them: Bigger Basket 1 and 2, Speedy Boots, Bigger Stand 2, the Cashier Cat, the Lucky Cat.
+- Income barely grows between minutes 8 and 13.
+- The stand is empty 16% of the time (first prototype: 40%).
+
+## Decided in version 3 (some of it is on hold now, see A.0)
 
 **The full game**
 1. ★ The full game is "many yards": finish a house, take a seed, move on; a street shows every house you built; golden seeds buy things that stay; every yard has a season with one new thing (1.5). All of it is a plan. Only the reshuffle is built now.
