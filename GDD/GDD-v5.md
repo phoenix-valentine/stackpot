@@ -4,7 +4,7 @@
 
 ## 0. How to read this
 
-A first prototype of this game was built, played and liked. This document keeps what worked, fixes what felt flat, and makes it a computer game. A new team builds it **from zero**, without seeing the first prototype.
+A first prototype of this game was built, played and liked. **Its best part was the stack: fruit hopping onto your head, the swaying tower, the stream into the boxes. Whatever else happens, that must feel great.** This document keeps what worked, fixes what felt flat, and makes it a computer game. A new team builds it **from zero**, without seeing the first prototype.
 
 - **To skim:** read only the lines in italics that start with "In short".
 - **A vision, not a law.** You are the best builders there are; this document should guide you, not box you in. A better way to reach the feeling described here is welcome. That freedom belongs to the team, not to each builder alone: a change to what the game is (a rule, a left-out feature, another layout) is decided once, written in `DECISIONS.md` with the reason, and then everybody follows it. Adding or removing a step of the loop (2.1) is Phoenix's decision.
@@ -15,6 +15,7 @@ A first prototype of this game was built, played and liked. This document keeps 
   2. The feel is the product. Weight, timing and sound (Part 3) are the reason to play, not polish.
   3. The technical rules of Part 5 (5.3, and the safety rules of 5.6) are exact where separate people must fit their work together.
 - **Parts 1 to 4 are the game. Part 5 is for the builders.**
+- **If you run short**, simplify in this order and say so: first saving, then the special ways of Pounce and Pip (they become plain carriers), then the chord changes. Never the six moments of 3.2.
 - **Not in this run:** anything after the house is finished, more yards, a story, real art, recorded sounds and a real soundtrack, a phone version. Do not build them; do not block them.
 
 ---
@@ -457,7 +458,7 @@ Things happen **one at a time, in rhythm**, never all at once: fruit onto your h
 ## 3.5 The sounds in this run
 
 - **The character**: soft, round, close and small. Wood blocks, marimba, water drops, bubble pops, little bells; not beeps. Frequent sounds are shorter than a fifth of a second, start softly and are never sharp.
-- Sounds are made in code for now. Nobody on the build team can hear, so they check by measuring (5.8).
+- Sounds are made in code for now. Nobody on the build team can hear, so they check by measuring (5.7).
 - **Three versions to choose from.** For each of the main sounds (fruit onto your head, fruit into the boxes, coins in, coins out, the pad pop, the reel stops) build three versions: A, B and C (for example wood, bells, bubbles). A is the one you believe is best, and it is the default. On the sound page of Phoenix's panel (4.5) he switches each sound between A, B and C while playing, and picks by ear.
 - **One sound table.** Every sound is one entry: its name, its source (a code recipe or a sound file), its home note, its volume, its loudness step. Swapping a sound is changing that entry. For a file, the system tunes it to the key, trims it so its start lands on the tick and sets its loudness. The build step joins sound files into the game, because a game opened by double-click cannot load them from the folder.
 - **A background tune, made in code.** Quiet, slow, in the same key and tempo, following the same chord changes, so that every sound, action and animation of play sits on top of it like a melody over a band. It has its own volume and an on/off switch, and it must never fight the sounds of play. It is a stand-in for the real soundtrack.
@@ -537,10 +538,6 @@ A small panel for trying things while playing. It must be easy and inviting, not
 - Starting again wipes the save but keeps the panel's settings and the best time. A broken or older save quietly starts a new game. A bot run never touches the real save.
 - Saving is built late (stage 6). If it costs much, leave it out of this run and say so. The best time is remembered in any case.
 
-## 4.7 The road to Steam
-
-Not part of this run, but do not block it. The game goes onto Steam inside a desktop shell that turns it into a normal program. Electron is the planned shell: it carries its own Chrome, so the game looks and sounds the same on every computer, and ready-made tools connect it to Steam. So in this run: test in Chrome; no web server and no network; saving and fullscreen go through one small piece of code that the shell can replace later.
-
 ---
 
 # Part 5 — Building it
@@ -575,6 +572,7 @@ The loop of Part 2, with the feel of Part 3, as a computer game as in Part 4: pl
 - **Opening the game.** Double-click `index.html`: no server, no internet, no install, no network use while it runs. The code is JavaScript. Browsers refuse code modules from a double-clicked file, so a small build step joins the code into one page that needs no other file; `builds/stage-N.html` (5.6) is a copy of that page. The double-click start is checked at the end of stage 1.
 - **Speed.** No dropped pictures in the busiest moment. Fruit on the ground (the ground limit, plus room for one full harvest and for the big shower of the ending), coin objects, particles and customers all have a limit. Late-game richness comes from full limits and faster flow, not from endless objects.
 - **Errors show on screen**, never silently.
+- **Later the game goes onto Steam inside a desktop shell.** So: test in Chrome; no web server and no network; saving and fullscreen go through one small piece of code that the shell can replace.
 - The game pauses when the window is hidden. No offline earnings.
 - Honor the system's "reduce motion" setting: no shake, fewer particles.
 - **Agree first, then split, in every stage.** One person writes down what the stage shares: new numbers in the config, new state, new events, and who owns which file. A fresh reviewer checks it before anyone builds on it. Keep it short and in code where you can: the config, the state and the event list are the agreement. A piece (rules, picture, sound, screen and menus, bot and tests) keeps its owner through all stages; the rules and the config have one owner at a time. A change needed in someone else's file goes under "Requests" in your notes; work around it, and the person who joins the work applies it.
@@ -645,7 +643,7 @@ Do your best work. Use as many builders and reviewers as the work really needs, 
 1. **Order.** Finish a stage, leave a playable game, save it, then start the next.
 2. **The last good game is never touched.** One copy always exists that passed the tests: `builds/stage-N.html`, one file that opens by double-click, saved in git under the same name. One person makes it, only when the tests are green. All other work happens beside it. If the work stops at any moment, that copy is the game.
 3. **Small steps.** A stage is cut into steps one worker can finish in one sitting. Each step ends with: tests green, saved, `STATUS.md` updated (done, in progress, next, known problems). An unfinished feature stays switched off. A new start always begins by reading `STATUS.md`, never by starting over.
-4. **Narrow, wide, narrow.** One person first extends the shared agreement. Then the builders work at the same time, each in files nobody else touches. Then one person joins the work, and fresh reviewers who built none of it play the result. At most two rounds of review and fixing per stage; what is still open goes into `STATUS.md`. Whether it feels right is Phoenix's call, not the team's.
+4. **Narrow, wide, narrow.** One person first extends the shared agreement. Then the builders work at the same time, each in files nobody else touches. Then one person joins the work, and fresh reviewers who built none of it play the result. At most two rounds of review and fixing per stage; what is still open goes into `STATUS.md`. Whether it feels right, and whether it is fun, is Phoenix's call, not the team's: never write down a feeling nobody had, and say plainly what you could not judge.
 
 | Stage | What exists at the end | Phoenix tests |
 |---|---|---|
@@ -655,26 +653,14 @@ Do your best work. Use as many builders and reviewers as the work really needs, 
 | 4 House and pads | the house in parts and small steps, pad groups, every pad except the kittens' jobs and Cat Backpacks, pad signs, a first pacing run by the bot | do I want the next part? does the stand hold fruit? |
 | 5 Kittens | the five helpers arriving with the house, the Lever Cat, the Cashier Cat, the Lucky Cat, Cat Backpacks, the kitten page, sleepy cats, a second pacing run | can I see what each kitten does? does the yard feel alive? |
 | 6 Whole game | the ending, saving, the numbers tuned by the bot to the targets of 2.15, the test for every pad and kitten, Phoenix's panel finished, the chord changes and the background tune | a full 20-minute playthrough |
-| 7 Proof | all the checks of 5.8; fresh reviewers try hard to break the rules, the feel and the screen; fixes; notes | the hand-back |
+| 7 Proof | all the checks of 5.7; fresh reviewers try hard to break the rules, the feel and the screen; fixes; notes | the hand-back |
 
 - Every stage teaches the bot the new part and extends the nothing-lost test.
 - **Fresh eyes come three times:** on the shared agreement before anyone builds on it; at the end of every stage, by someone who built none of it and plays the build in a real browser; and the full round in stage 7.
 - **Stops.** After stages 1, 2 and 3 the run stops and waits for Phoenix: these are the heart, and his verdict can change everything after them. Stages 4 and 5 leave a build to play but the work goes on. After stage 6 he plays the full game while stage 7 runs.
 - **How a stage reaches Phoenix.** The team leaves `builds/stage-N.html` and a note of at most ten lines: what is new, what to try, the keys, what is known to be broken, and the stage's question. Phoenix plays and talks, and pastes the settings text from his panel. His words are saved in `docs/feedback/stage-N.md` and turned into a short list: fix now, or save as an idea. The fixes are the first step of the next stage.
 
-## 5.7 How to tell if it is fun
-
-These questions are Phoenix's. The team never answers them for him and never writes down a feeling nobody had. It measures (5.8) and says plainly what it could not judge.
-
-- **One more:** after a spin, a trip, a sale, an upgrade, do I want another?
-- **Skip:** if a button could skip this step for the same reward, would I press it? If yes, that step needs work.
-- **No upgrades:** is the bare loop pleasant for three minutes?
-- **Time:** am I surprised how much time went by?
-- **Tolerating:** which part do I look forward to, and which do I only accept?
-- **Tomorrow:** after closing the game, do I feel like playing again later?
-- **Somebody else's game:** if another person had made this, would I keep playing?
-
-## 5.8 Checks before handing the game back
+## 5.7 Checks before handing the game back
 
 Report measured numbers, and say plainly what failed. Checks that can already run, run at the end of every stage.
 

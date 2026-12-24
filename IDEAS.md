@@ -11,8 +11,8 @@ Sources, all in `docs/`: Phoenix's playtest notes (`playtest-notes-2026-12-21.md
 In order. Cross a line out when it is done.
 
 1. **Read `GDD/GDD-v5.md`**, at least Parts 1 and 2. To skim it, read only the lines that start with "In short".
-2. **Answer three small questions** (Part C, "My guesses in version 5"): the five helpers, the slow third reel, and the chord changes.
-3. **Say "go"** for the big run. It builds in a new empty folder outside iCloud, from `GDD-v5.md` alone. No concept art this time.
+2. ~~Answer three small questions.~~ Done: keep all three.
+3. **Start the big run** in a fresh session in the folder `~/Games/stackpot-heart` (it holds only `GDD-v5.md` and a start message). No concept art this time.
 4. **During the run**: play after stages 1, 2 and 3. Each stage comes with one question to answer.
 5. **After the run**: pick the sounds (A, B or C) by ear in your panel. Later, put the ElevenLabs key in a small file on your Mac (never in the chat).
 6. **When the core loop is good**: try the ideas of A.0 one at a time, the ones you miss most first.
@@ -259,9 +259,9 @@ Phoenix's playtest notes (`docs/playtest-notes-2026-12-21.md`), the interview (`
 
 Things the document decides that you did not decide yourself. Each can be changed.
 
-## My guesses in version 5
+## My guesses in version 5 (all confirmed by Phoenix on 23 December)
 
-Your review of version 4 left three things open. I guessed; say if you want it the other way.
+Your review of version 4 left three things open. I guessed, and you said: keep them all. The weak spots below are for later; first the prototype.
 
 1. **The five helpers keep their own ways of working.** Biscuit carries a lot slowly, Pepper little and fast, Mochi takes the best fruit first, Pounce throws fruit into the boxes, Pip follows you with a second stack. You did not object to these, and you can see what each does. If Pounce and Pip are too much for the core loop, I make them plain carriers.
 2. **The slow third reel stays**, with the fruit that sometimes stops one step off the line. It changes no rule; it is feel, and it is one of the six moments of Part 3. You took out vines, the Giant Fruit, the pot and golden fruit, and did not name this one.
