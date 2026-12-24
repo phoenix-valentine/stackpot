@@ -272,10 +272,10 @@ Your review of version 4 left three things open. I guessed; say if you want it t
 4. Eight kittens, and you get them all. The five helpers arrive by themselves, one with each of the first five house parts, in a fixed order: Biscuit, Pepper, Mochi, Pounce, Pip. The Lever Cat, the Cashier Cat and the Lucky Cat are pads you buy.
 5. Lucky looks like a beckoning cat statue and waves its paw at every pair and jackpot, so you see where the luck comes from. A kitten page in the pause menu says what each kitten does.
 6. Speedy Boots, Signboard and Cat Backpacks are ordinary pads again. The other six special pads are on hold (A.0).
-7. The rule "new pads first" stays: after a house part, the house pad waits until you buy one of the new pads. Without it, a player who pours everything into the house needs over two hours in the model; with it, 23 minutes.
+7. The rule "new pads first" stays: after a house part, the house pad waits until you buy one of the new pads. Without it, a player who pours everything into the house needs over two hours in the model; with it, 22 minutes.
 8. The ground limit is 60, then 120 and 240 as the tree grows.
 9. Jackpot odds are unchanged: 3%, or 5% with Lucky. Without vines that is a jackpot about every 30 spins, a little over one a minute.
-10. All prices are new (about 13,700 coins in all). The model's bot finishes the house at about 18:45.
+10. All prices are new (about 13,000 coins in all). The model's bot finishes the house at about 18:30. The Lucky Cat comes in the middle of the game (about minute 11) and the Cashier Cat late (about minute 15), so all eight kittens work together for the last four minutes.
 11. The end card keeps a best time. "A new yard" became plain "start again".
 12. The builders tune every number themselves with a bot, and report what they changed. Your panel is smaller: a few sliders, the sound choices A, B, C, and a read-out.
 13. No cap on the number of builders; the brief asks them to be a little careful with effort. The run still stops for you after stages 1, 2 and 3. Seven stages now.
@@ -283,9 +283,9 @@ Your review of version 4 left three things open. I guessed; say if you want it t
 15. The kittens live in the yard until the house is finished, and nap where they work. They move in at the ending.
 
 **Weak spots the model found in version 5, not fixed (the builders' bot must look at them):**
-- These change the hands more than the income at the moment you buy them: Bigger Basket 1 and 2, Speedy Boots, Bigger Stand 2, the Cashier Cat, the Lucky Cat.
-- Income barely grows between minutes 8 and 13.
-- The stand is empty 16% of the time (first prototype: 40%).
+- These add under 10% income at the moment you buy them: Bigger Basket 1 and 2, Bushier Tree 1, the Lever Cat, Speedy Boots, Bigger Stand 2, Oiled Reels 2. Some of them change your hands and not your income (the Lever Cat frees you from the lever).
+- Income barely grows between minutes 8 and 12.
+- The stand is empty 14% of the time (first prototype: 40%).
 
 ## Decided in version 3 (some of it is on hold now, see A.0)
 
