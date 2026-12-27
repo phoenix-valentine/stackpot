@@ -1,0 +1,8 @@
+// node compose.js all | node compose.js sheet 1.0,2.5,...
+const { open } = require('./cdp.js'), http = require('http'), fs = require('fs'), path = require('path');
+const ty = { '.html': 'text/html', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const srv = http.createServer((q, r) => { const f = '.' + decodeURIComponent(q.url); if (q.method === 'POST') { const b = []; q.on('data', c => b.push(c)); q.on('end', () => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.concat(b)); r.end(); }); return; } fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': ty[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0, '127.0.0.1', async () => {
+  const u = `http://127.0.0.1:${srv.address().port}/trailer.html`, [, , mode, list] = process.argv, t0 = Date.now();
+  if (mode === 'all') { const n = 56 * 60, K = 3; await Promise.all(Array.from({ length: K }, async (_, i) => { const c = await open(u, 1920, 1080); await c.ev('init()'); const r = await c.ev(`render(${n * i / K}, ${n * (i + 1) / K}, 1)`); console.log('part', i, r, c.logs.join()); c.close(); })); }
+  else { const c = await open(u, 1920, 1080); await c.ev('init()'); const ts = list.split(',').map(Number); await c.ev(`(async()=>{ const o=document.createElement('canvas'), n=4, w=640, h=360, L=${JSON.stringify(ts)}; o.width=n*w; o.height=Math.ceil(L.length/n)*h; const g=o.getContext('2d'); for(let i=0;i<L.length;i++){ await frame(Math.round(L[i]*60)); g.drawImage(c,(i%n)*w,(i/n|0)*h,w,h); } const b=await new Promise(r=>o.toBlob(r,'image/jpeg',.9)); await fetch('/sheet.jpg',{method:'POST',body:b}); })()`); console.log(c.logs.join()); c.close(); }
+  console.log(((Date.now() - t0) / 1000).toFixed(0) + 's'); process.exit(0); });

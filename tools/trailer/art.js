@@ -1,0 +1,11 @@
+const { open } = require('./cdp.js'), { pathToFileURL } = require('url'), fs = require('fs');
+(async () => { const c = await open(pathToFileURL(process.argv[2] + '/index.html').href + '?seed=1', 800, 600);
+  const r = await c.ev(`(() => { const S = __game.fts.Sprites, C = __game.fts.CONFIG, out = {}; const go = (key, name, v, k) => { const d = S.info(name); if (!d) { out[key] = null; return; } const p = 0.35, w = (d.w + 2 * p) * k, h = (d.h + 2 * p) * k, cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = Math.ceil(h); const g = cv.getContext('2d'); S.paint(g, name, (p + d.ax * d.w) * k, (p + d.ay * d.h) * k, k, v);
+      const im = g.getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (im[(y * cv.width + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const o = document.createElement('canvas'); o.width = x1 - x0 + 5; o.height = y1 - y0 + 5; o.getContext('2d').drawImage(cv, 2 - x0, 2 - y0); out[key] = o.toDataURL(); };
+    C.fruits.forEach(f => go('fruit_' + f.id, 'fruit_' + f.id, undefined, 360));
+    const man = S.info('cat_sit'); const vs = ['a','b','c','d','e','f']; const coats = (C.cats && C.cats.coats) || null;
+    ['ginger','grey','tux','cream','calico','siamese'].forEach(v => { go('cat_cheer_' + v, 'cat_cheer', v, 260); go('cat_sit_' + v, 'cat_sit', v, 260); });
+    go('player', 'player_cheer', 'boots', 260); vs.forEach(v => go('cust_' + v, 'cust_cheer', v, 220)); go('coin', 'coin', undefined, 300); C.pads && 0; ['biggerBasket','speedyBoots','oiledReels','newFruits','bushierTree','luckyClover','leverCat','goldenTree','haulerCat','catBackpacks','signboard','biggerStand','cashierCat','secondCounter'].forEach(v => go('icon_' + v, 'padicon_' + v, undefined, 260));
+    out._coats = JSON.stringify(coats) + ' variants ' + JSON.stringify(man && man.variants); return out; })()`);
+  console.log(r._coats); delete r._coats; for (const k in r) if (r[k]) fs.writeFileSync('art/' + k + '.png', Buffer.from(r[k].split(',')[1], 'base64')); else console.log('missing', k); c.close(); console.log(Object.keys(r).length, c.logs); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });

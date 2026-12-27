@@ -4,3 +4,4 @@ index.*.html
 !index.look3d.html
 !index.look25d.html
 .DS_Store
+Portfolio/video/*.mp4
